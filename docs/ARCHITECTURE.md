@@ -324,7 +324,8 @@ bounded batches and leaves the rest to `reconcile`.
 | `read:jira-work` | all read paths, every trigger, `reconcile`, `Permissions.can` | issue bulkfetch, changelog bulkfetch, project versions, `mypermissions`; required by the issue and version events |
 | `write:jira-work` | `getCardForIssue` and triggers (cache), `onIssueCreated` (link, `knownIssueRef`), `decide` (comment, fix version), `setUpExampleProject` / `cleanUpExample` (create and delete example issues) | entity properties, issue links, comments, fix version edits |
 | `storage:app` | every use case that touches cards, policy, intents, markers | Forge KVS |
-| `manage:jira-project` | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project's versions and components (VERIFY: project create permission). Fallback per SPEC 10.5: use an existing company-managed project and drop this scope |
+| `manage:jira-project` | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project's versions and components |
+| `write:project:jira` (granular) | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project. Checked on a live site: project creation needs this (or the broader `manage:jira-configuration`) plus the Jira admin global permission |
 
 Not requested: `read:jira-user` (owners render through UI Kit `User`), `manage:jira-configuration`,
 any Confluence or user-write scope. Every scope in `JUDGES.md` must match `manifest.yml`

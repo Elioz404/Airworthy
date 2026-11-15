@@ -1,6 +1,6 @@
 // ExampleGateway: the Jira calls behind "Set up example project" / "Clean up example". All run
 // asUser, so Jira enforces the person's own rights (create project, administer project).
-// VERIFY on a live site: project template key and the scope needed by project creation.
+// Project creation needs the granular write:project:jira scope and the Jira admin permission.
 import { route } from "@forge/api";
 import { ERROR_CODES } from "../../domain/errors.js";
 import { fixVersionUpdate } from "./writer.js";
