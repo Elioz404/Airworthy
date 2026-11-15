@@ -1,4 +1,4 @@
-// Every fixed value the rules and the surfaces share (SPEC 3, 4, 8, 9). Frozen, data only.
+// Every fixed value the rules and the surfaces share. Frozen, data only.
 
 export const STATES = Object.freeze({
   NO_OWNER: "NO_OWNER",
@@ -9,7 +9,7 @@ export const STATES = Object.freeze({
   CHECKING: "CHECKING",
 });
 
-// JQL values of the `knownIssueState` alias (SPEC 3).
+// JQL values of the `knownIssueState` alias.
 export const JQL_STATE = Object.freeze({
   NO_OWNER: "no-owner",
   HOLDING: "holding",
@@ -19,7 +19,7 @@ export const JQL_STATE = Object.freeze({
   CHECKING: "checking",
 });
 
-// Count keys of the open states in view models and text (SPEC 2.2, 2.4), and the orders they
+// Count keys of the open states in view models and text, and the orders they
 // are listed in: state order for support issues, attention first for release rows.
 export const COUNT_KEYS = Object.freeze({
   [STATES.HOLDING]: "holding",
@@ -51,7 +51,7 @@ export const ACTIONS = Object.freeze({
   WITHDRAW: "withdraw",
   OWN: "own",
 });
-// Actions a person can take from the decision bar (SPEC 9); "own" has its own button.
+// Actions a person can take from the decision bar; "own" has its own button.
 export const DECISION_ACTIONS = Object.freeze([ACTIONS.BRING_FORWARD, ACTIONS.KEEP, ACTIONS.WITHDRAW]);
 
 export const ORIGINS = Object.freeze({ EXPLICIT: "explicit", SILENT_MOVE: "silent-move" });
@@ -64,17 +64,17 @@ export const PROPERTY_KEYS = Object.freeze({
   KNOWN_ISSUE_REF: "knownIssueRef",
 });
 
-// Pseudo actors with a fixed rendering (SPEC 2.5).
+// Pseudo actors with a fixed rendering.
 export const ACTORS = Object.freeze({ APP: "app:airworthy", EXAMPLE_SETUP: "app:example-setup" });
 
 export const DONE_STATUS_NAME = "Done";
 export const BUG_TYPE = "bug";
 
 export const LIMITS = Object.freeze({
-  GROUP_WINDOW_MS: 120_000, // SPEC 8.2
-  INTENT_WINDOW_MS: 120_000, // app-assisted writes filtered from the detector (SPEC 9)
-  DEFAULT_DUE_DAYS: 21, // SPEC 8.5
-  KEEP_DUE_SHIFT_DAYS: 42, // SPEC 9
+  GROUP_WINDOW_MS: 120_000, // move log grouping window
+  INTENT_WINDOW_MS: 120_000, // app-assisted writes filtered from the detector
+  DEFAULT_DUE_DAYS: 21, // proposed due date
+  KEEP_DUE_SHIFT_DAYS: 42, // "Keep, with new terms" prefill
   DUE_HOUR_UTC: 17,
   MAX_SUPPORTS: 10,
   MAX_RELEASES: 10,
@@ -109,6 +109,6 @@ export const DEFAULT_POLICY = Object.freeze({ labels: ["security", "data-loss"],
 
 export const DAY_MS = 86_400_000;
 
-// "Advance clock" for the past-due example (SPEC 11): per-project simulated days, set from the
+// "Advance clock" for the past-due example: per-project simulated days, set from the
 // Setup tab in these steps only and never beyond MAX_DAYS in total.
 export const SIMULATED_CLOCK = Object.freeze({ STEPS_DAYS: Object.freeze([1, 7, 14]), MAX_DAYS: 60 });

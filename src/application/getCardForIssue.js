@@ -1,5 +1,5 @@
-// The card on any issue (SPEC 2.1-2.3): the defect itself, an incoming bug matched to a card,
-// or an issue that cards rest on. Computed on read with a fresh asUser world (SPEC 10.1), at the
+// The card on any issue: the defect itself, an incoming bug matched to a card,
+// or an issue that cards rest on. Computed on read with a fresh asUser world, at the
 // instant of each card's project (a simulated clock applies to its own project only).
 import { PROPERTY_KEYS, SUPPORT_KINDS } from "../domain/index.js";
 import { evaluateCards, syncKnownIssue } from "./evaluation.js";
@@ -43,7 +43,7 @@ async function viewIncoming(ports, match, real) {
   return incomingView({ card, result, simulatedDays, summary: defect.summary ?? "" });
 }
 
-/** Support variant (SPEC 2.2), also used on its own by getHoldingUp. `real` is the real instant. */
+/** Support variant, also used on its own by getHoldingUp. `real` is the real instant. */
 export async function viewSupport(ports, key, real) {
   const { userReader, repo } = ports;
   const cards = (await repo.listCardsRestingOn(key)).filter((c) =>

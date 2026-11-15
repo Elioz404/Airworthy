@@ -1,4 +1,4 @@
-// jira:issueContext entry: the card on any issue, computed when it opens (SPEC 10.1) and again
+// jira:issueContext entry: the card on any issue, computed when it opens and again
 // when the issue changes in the same view (useSameViewRefresh).
 import React from "react";
 import { Button, Spinner, Stack, Text, useProductContext } from "@forge/react";

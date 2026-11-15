@@ -1,4 +1,4 @@
-// Hardening tests for evaluate() and canonicalJson() (SPEC 4-5): golden hashes computed
+// Hardening tests for evaluate() and canonicalJson() (design notes): golden hashes computed
 // independently of the engine, host time-zone independence, strict instants, input domain.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import fc from "fast-check";
 import { evaluate, canonicalJson } from "../src/domain/evaluate.js";
 
-// SPEC 5 reference, verbatim.
+// Reference canonical form of the fixtures, verbatim.
 const canon = (v) =>
   Array.isArray(v)
     ? "[" + v.map(canon).join(",") + "]"
@@ -25,7 +25,7 @@ const canon = (v) =>
       : JSON.stringify(v);
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");
 
-// SPEC 5 `values`, built by hand from the card and world (fixture-shaped inputs).
+// The fixtures' `values`, built by hand from the card and world (fixture-shaped inputs).
 function specValues(card, world) {
   const unr = new Set(world.unreadable ?? []);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o ?? {}, k);
@@ -58,7 +58,7 @@ const scenarios = readdirSync(SCEN)
   .sort()
   .map((f) => JSON.parse(readFileSync(join(SCEN, f), "utf8")));
 
-test("golden hash: every scenario hash equals SHA-256 of the SPEC 5 reference canonical form", () => {
+test("golden hash: every scenario hash equals SHA-256 of the reference canonical form of the fixtures", () => {
   assert.ok(scenarios.length > 0);
   for (const s of scenarios) {
     const out = evaluate(s.card, s.world, s.now);
@@ -95,7 +95,7 @@ test("hash: restsOn is hashed exactly as given (null, missing and [] differ)", (
   assert.equal(new Set(hashes).size, hashes.length);
 });
 
-test("canonicalJson equals the SPEC 5 reference on arbitrary JSON values", () => {
+test("canonicalJson equals the reference canonical form on arbitrary JSON values", () => {
   fc.assert(
     fc.property(fc.jsonValue(), (v) => {
       assert.equal(canonicalJson(v), canon(v));
@@ -256,7 +256,7 @@ test("a non-array world.unreadable makes nothing readable (fail closed)", () => 
   assert.deepStrictEqual(out.reasons, [{ code: "unreadable", key: "K-1" }]);
 });
 
-test("NO_OWNER only for owner === null (SPEC 3); a card with no defect key reads nothing", () => {
+test("NO_OWNER only for owner === null (the engine rules); a card with no defect key reads nothing", () => {
   const now = "2026-11-20T09:00:00Z";
   assert.equal(evaluate(C([], { owner: null }), W(), now).state, "NO_OWNER");
   const noOwnerField = C([]);

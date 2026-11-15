@@ -1,4 +1,4 @@
-// Proposed terms for "Ship as a known issue" and "Own it" (SPEC 8.5).
+// Proposed terms for "Ship as a known issue" and "Own it".
 import { isBlockedByPolicy, proposeTerms } from "../domain/index.js";
 import { readDefect } from "./guards.js";
 

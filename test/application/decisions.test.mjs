@@ -1,4 +1,4 @@
-// decide / ownIt (SPEC 9): exact preview, exactly the intended writes, denial paths.
+// decide / ownIt (design notes): exact preview, exactly the intended writes, denial paths.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, card, ctxFor, names, NOW } from "../support/world.mjs";
@@ -51,7 +51,7 @@ test("Bring the fix forward is refused when the original version is already rele
   assert.equal(jiraWrites(jira).length, 0);
 });
 
-test("Keep, with new terms: SPEC 9 prefill, one comment, owner becomes you", async () => {
+test("Keep, with new terms: the documented prefill, one comment, owner becomes you", async () => {
   const { uc, jira, repo } = await fixMoved();
   const asked = await uc.decide({ action: "keep", confirm: false }, ctxFor("PLN-215"));
   assert.equal(preview(asked), "Will change: PLN-215 terms → PLN-7 stays in Done · fix ships in 4.4 · due Jan 16 · owner You");

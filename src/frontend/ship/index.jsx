@@ -1,4 +1,4 @@
-// jira:issueAction entry, rendered by Jira in a modal: "Ship as a known issue" (SPEC 8.5).
+// jira:issueAction entry, rendered by Jira in a modal: "Ship as a known issue".
 import React, { useState } from "react";
 import { Button, ButtonGroup, Heading, Label, Select, Spinner, Stack, Text, TextArea, useProductContext } from "@forge/react";
 import { view } from "@forge/bridge";

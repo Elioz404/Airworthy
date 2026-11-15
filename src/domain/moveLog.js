@@ -1,4 +1,4 @@
-// Grouping rule for the move log (SPEC 8.2). Returns a new log; the input is not mutated.
+// Grouping rule for the move log. Returns a new log; the input is not mutated.
 import { LIMITS, MOVE_CAUSE } from "./constants.js";
 import { msBetween } from "./instant.js";
 import { releasedRecently, withinWindow } from "./silentMove.js";

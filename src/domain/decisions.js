@@ -1,4 +1,4 @@
-// Decision buttons (SPEC 9): input -> ordered list of intended writes plus the preview data.
+// Decision buttons: input -> ordered list of intended writes plus the preview data.
 // The same plan drives the confirm step and the writes after it, so they cannot drift apart.
 import { ACTIONS, REASON_CODES, STATES } from "./constants.js";
 import { compareInstants, parseInstant } from "./instant.js";
@@ -98,7 +98,7 @@ const PLANNERS = {
 /**
  * @param {string} action one of ACTIONS
  * @param {{card, result, actor:string, now:string, terms?:object[], isReleased:(v:string)=>boolean}} input
- * @returns {{preview, effects} | {error: string}} at most two Jira writes per plan (SPEC 9)
+ * @returns {{preview, effects} | {error: string}} at most two Jira writes per plan
  */
 export function planDecision(action, input) {
   const planner = PLANNERS[action];

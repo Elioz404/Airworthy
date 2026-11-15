@@ -141,6 +141,44 @@ export function makeCardRepository({ kvs }) {
       const sets = [...lists].map(([key, list]) => [key, withoutId(list, card.id)]);
       await commit(sets, [KEYS.card(card.id), KEYS.byDefect(card.defect)]);
     },
+    /**
+     * Removes everything stored for a project and its cards: each card with its by-defect
+     * entry, decisions, incoming matches and pending intent; the project's entries in the
+     * rests-on lists (a list left empty is deleted), its card list, its place in the project
+     * list, move rows, recent and pending releases. Idempotency markers keyed by event are left
+     * to the daily prune. Returns how many keys were deleted.
+     */
+    async purgeProject(projectId, cards) {
+      const ids = new Set(cards.map((c) => c.id));
+      const restKeys = uniq(cards.flatMap(restKeysOf)).map((k) => KEYS.restsOn(k));
+      const lists = await getLists([...restKeys, KEYS.projects(), ...cards.map((c) => KEYS.matches(c.id))]);
+      const decisionRows = [];
+      for (const card of cards) decisionRows.push(...(await listPrefix(KEYS.decisionPrefix(card.id))).map((r) => r.key));
+      const deletes = [
+        ...cards.flatMap((c) => [KEYS.card(c.id), KEYS.byDefect(c.defect), KEYS.lastDecision(c.id), KEYS.matches(c.id), KEYS.intent(c.defect)]),
+        ...cards.flatMap((c) => lists.get(KEYS.matches(c.id)).map((incoming) => KEYS.match(incoming))),
+        ...decisionRows,
+        KEYS.byProject(projectId),
+        KEYS.recentReleases(projectId),
+      ];
+      const sets = [];
+      for (const key of restKeys) {
+        const next = lists.get(key).filter((id) => !ids.has(id));
+        if (next.length === 0) deletes.push(key);
+        else sets.push([key, next]);
+      }
+      const projects = withoutId(lists.get(KEYS.projects()), projectId);
+      if (projects.length === 0) deletes.push(KEYS.projects());
+      else sets.push([KEYS.projects(), projects]);
+      for (const [key, value] of sets) await kvs.set(key, value);
+      const removed = await deleteKeys(uniq(deletes));
+      const moves = (await listPrefix(KEYS.movePrefix(projectId))).map((r) => r.key);
+      await deleteKeys(moves);
+      const pending = await getList(KEYS.pendingReleases());
+      const keep = pending.filter((p) => p.projectId !== projectId);
+      if (keep.length !== pending.length) await (keep.length ? kvs.set(KEYS.pendingReleases(), keep) : kvs.delete(KEYS.pendingReleases()));
+      return removed + moves.length;
+    },
     listCardsRestingOn: async (issueKey) => getCards(await getList(KEYS.restsOn(issueKey))),
     /** `known`: cards already in hand by id; only the others are read. */
     async listCardsRestingOnAny(issueKeys, known = new Map()) {

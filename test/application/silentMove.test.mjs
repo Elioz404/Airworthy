@@ -1,4 +1,4 @@
-// onIssueUpdated: silent-move detector (SPEC 8.1), grouping (SPEC 8.2), re-evaluation.
+// onIssueUpdated: silent-move detector, grouping, re-evaluation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, card, ctxFor, names, NOW, PROJECT, plannerIssues } from "../support/world.mjs";

@@ -1,4 +1,4 @@
-// Evaluation time per project ("Advance clock", SPEC 11). The real instant is read once; each
+// Evaluation time per project ("Advance clock"). The real instant is read once; each
 // project's evaluation instant comes from the Clock port, so a simulated offset reaches
 // `evaluate` only through it and the domain keeps receiving a plain `now`.
 

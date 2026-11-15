@@ -1,4 +1,4 @@
-// Entity property values (SPEC 5, 10.4). They are a search cache: written, compared by hash,
+// Entity property values. They are a search cache: written, compared by hash,
 // never read back as input to `evaluate` or to a decision. A value computed with a simulated
 // clock ("Advance clock") carries `simulated: true`, so a JQL user can tell it apart.
 import { JQL_STATE, isClosed, SUPPORT_KINDS } from "./constants.js";
@@ -20,7 +20,7 @@ export function toKnownIssueProperty(card, result, simulated = false) {
   );
 }
 
-// Open cards with a `done` support on `key` (SPEC 2.2: holdingUpCount).
+// Open cards with a `done` support on `key` (holdingUpCount).
 export function cardsHoldingUp(key, evaluated) {
   return evaluated.filter(
     ({ card, result }) =>

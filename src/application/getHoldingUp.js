@@ -1,4 +1,4 @@
-// "Holding up N known issues" on the issue the cards rest on (SPEC 2.2).
+// "Holding up N known issues" on the issue the cards rest on.
 import { viewSupport } from "./getCardForIssue.js";
 import { VIEW_KINDS } from "./viewModels.js";
 

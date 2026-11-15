@@ -1,5 +1,5 @@
-// Version released (SPEC 8.3): partial closure by re-evaluation, "also in V" on open cards whose
-// defect is not done, and the release window used by move grouping (SPEC 8.2). A project too
+// Version released: partial closure by re-evaluation, "also in V" on open cards whose
+// defect is not done, and the release window used by move grouping. A project too
 // large for one trigger is finished by the scheduled reconcile from the stored offset.
 import { LIMITS } from "../domain/index.js";
 import { applyRelease } from "./applyRelease.js";

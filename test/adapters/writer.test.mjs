@@ -87,10 +87,15 @@ test("events: updated:issue and released:version payloads map to domain events",
     at: "2026-11-16T10:15:00Z",
     selfGenerated: false,
     statusChanged: true,
+    matchFieldsChanged: false,
     removedFixVersions: ["4.3"],
     removedVersionIds: { "4.3": "10043" },
     addedFixVersions: ["4.4"],
   });
+  const changed = (items) => mapIssueUpdated({ issue: { id: "2", key: "PLN-300", fields: {} }, changelog: { id: "9", items } }, "T").matchFieldsChanged;
+  assert.equal(changed([{ fieldId: "components", toString: "Google sync" }]), true);
+  assert.equal(changed([{ field: "Version", toString: "4.2" }]), true, "affects version, by field name");
+  assert.equal(changed([{ fieldId: "fixVersions", toString: "4.3" }]), false);
   assert.deepEqual(mapVersionReleased({ version: { id: 5, name: "4.3", projectId: 10001 } }, "T"), {
     versionId: "5",
     version: "4.3",
@@ -130,6 +135,14 @@ test("permissions: a Jira admin without the project role can administer the proj
     response(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: false }, ADMINISTER: { havePermission: false } } }),
   );
   assert.equal(await makePermissions({ http: makeHttp({ requestJira: neither.requestJira, sleep: noSleep }) }).canAdministerProject("10202"), false);
+});
+
+test("permissions: Jira admin is the global ADMINISTER permission, explicit yes only", async () => {
+  const admin = mockRequestJira(() => response(200, { permissions: { ADMINISTER: { havePermission: true } } }));
+  assert.equal(await makePermissions({ http: makeHttp({ requestJira: admin.requestJira, sleep: noSleep }) }).isJiraAdmin(), true);
+  assert.equal(admin.calls[0].path, "/rest/api/3/mypermissions?permissions=ADMINISTER");
+  const no = mockRequestJira(() => response(200, { permissions: {} }));
+  assert.equal(await makePermissions({ http: makeHttp({ requestJira: no.requestJira, sleep: noSleep }) }).isJiraAdmin(), false);
 });
 
 test("changelog bulkfetch payload as Jira sends it: epoch-ms time, missing toString", () => {

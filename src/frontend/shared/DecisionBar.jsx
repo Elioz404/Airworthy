@@ -1,4 +1,4 @@
-// The three decision buttons (SPEC 9). Each opens a confirm step with the exact preview.
+// The three decision buttons. Each opens a confirm step with the exact preview.
 import React from "react";
 import { Inline, Stack, Text } from "@forge/react";
 import { ACTIONS } from "../../domain/constants.js";

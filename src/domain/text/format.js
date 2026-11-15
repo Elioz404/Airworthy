@@ -1,4 +1,4 @@
-// Shared formatting rules (SPEC 2.5). Pure; the viewer's time zone is an argument ("UTC" in
+// Shared formatting rules. Pure; the viewer's time zone is an argument ("UTC" in
 // tests). Text that names a person is returned as parts: a string, or {user: accountId}
 // rendered by the UI as a Jira user (no user-read scope needed), or by a comment as a mention.
 import { ACTORS, COUNT_KEYS, STATES } from "../constants.js";
@@ -56,7 +56,7 @@ const BREAKDOWN = {
   [COUNT_KEYS[STATES.CHECKING]]: (n) => `${n} can't be checked`,
 };
 
-// Fragments for n >= 1 in the given order, zero counts omitted (SPEC 2.5).
+// Fragments for n >= 1 in the given order, zero counts omitted.
 export function breakdownFragments(counts, order) {
   return order.filter((k) => (counts[k] ?? 0) >= 1).map((k) => BREAKDOWN[k](counts[k]));
 }

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { makeUseCases } from "../../src/application/index.js";
 import { makeJiraPorts } from "../../src/composition.js";
 import { makeHttp } from "../../src/adapters/jira/http.js";
+import { makeExampleGateway } from "../../src/adapters/jira/exampleGateway.js";
 import { makeCardRepository } from "../../src/adapters/kvs/cardRepository.js";
 import { makeSettings } from "../../src/adapters/kvs/settings.js";
 import { makeProjectClock } from "../../src/adapters/clock.js";
@@ -46,7 +47,7 @@ function countingKvs(inner) {
   };
   const total = () => Object.values(n).reduce((a, b) => a + b, 0);
   const reset = () => Object.keys(n).forEach((k) => (n[k] = 0));
-  return { kvs, n, total, reset };
+  return { kvs, inner, n, total, reset };
 }
 
 const bugs = (n, over = {}) => {
@@ -56,8 +57,7 @@ const bugs = (n, over = {}) => {
 };
 const cardsOn = (n) => Array.from({ length: n }, (_, i) => card(`PLN-${1000 + i + 1}`));
 
-async function world({ cards, issues = bugs(cards.length) }) {
-  const versions = plannerVersions();
+async function world({ cards, issues = bugs(cards.length), versions = plannerVersions() }) {
   const jira = makeHttpJira({ issues, versions, projectVersions: { [PROJECT]: projectVersionList(versions) } });
   const store = countingKvs(makeMemoryKvs());
   const repo = makeCardRepository({ kvs: store.kvs });
@@ -67,13 +67,16 @@ async function world({ cards, issues = bugs(cards.length) }) {
   /** Use cases of one invocation: fresh http clients and readers, like buildPorts. */
   const invocation = ({ withUser }) => {
     const http = () => makeHttp({ requestJira: jira.requestJira, sleep: noSleep });
-    const ports = makeJiraPorts({ appHttp: http(), userHttp: withUser ? http() : null, logger });
-    const permissions = { canEditIssue: async () => true, canAdministerProject: async () => true };
+    const appHttp = http();
+    const userHttp = withUser ? http() : null;
+    const ports = makeJiraPorts({ appHttp, userHttp, logger });
+    const example = userHttp ? makeExampleGateway({ http: userHttp, appHttp }) : null;
+    const permissions = { canEditIssue: async () => true, canAdministerProject: async () => true, isJiraAdmin: async () => true };
     // Settings and the production clock per invocation, as in buildPorts: the offset reads
     // count against the storage budgets.
     const settings = makeSettings({ kvs: store.kvs });
     const clock = makeProjectClock({ base, settings });
-    return makeUseCases({ ...ports, permissions, repo, settings, clock, logger, example: null });
+    return makeUseCases({ ...ports, permissions, repo, settings, clock, logger, example });
   };
   /** Runs `fn(useCases)` as one invocation and returns the calls it made. */
   async function measure(fn, { withUser = true } = {}) {
@@ -83,7 +86,7 @@ async function world({ cards, issues = bugs(cards.length) }) {
     const c = jira.count();
     return { jira: c.total, rounds: c.rounds, jiraBy: c.by, kvs: store.total(), kvsBy: { ...store.n } };
   }
-  return { jira, repo, measure };
+  return { jira, repo, store, measure };
 }
 
 const results = [];
@@ -198,6 +201,34 @@ test("a write in the same invocation is never hidden by what the reader kept", a
   assert.deepEqual(env.jira.state.issues["PLN-215"].fixVersions, ["4.3"]);
   assert.equal(out.card.state, "HOLDING", "the view after the write is read again, not served from the first read");
   assert.equal(m.jiraBy["POST /rest/api/3/issue/bulkfetch"], 2);
+});
+
+// Each setup phase is one resolver call with its own time limit (25 s on Forge). The phases
+// together make the setup; each stays far below the limit at a few hundred ms per Jira call.
+test("example setup, one call per phase, and clean up", async (t) => {
+  const env = await world({ cards: [], issues: {}, versions: {} });
+  const before = [...env.store.inner.store.keys()].sort();
+  const phases = [];
+  let out = { done: false };
+  for (let n = 0; n < 8 && !out.done; n++) {
+    const m = await env.measure(async (uc) => {
+      out = await uc.setUpExampleProject({ confirm: true }, projectCtx());
+    });
+    phases.push(m.jira);
+    report(t, `example setup`, `call ${n + 1}`, m, { jira: 12, rounds: 12, kvs: 12 });
+  }
+  assert.equal(out.done, true);
+  assert.equal(phases.length, 4, "four calls: project, issues, workflow, cards");
+  t.diagnostic(`example setup Jira calls per call: ${phases.join(", ")} (total ${phases.reduce((a, b) => a + b, 0)})`);
+  assert.equal(out.projectKey, "PLN");
+  assert.equal(env.jira.state.issues["PLN-2"].properties.knownIssue.state, "holding");
+
+  const cleaned = await env.measure(async (uc) => {
+    assert.deepEqual(await uc.cleanUpExample({}, projectCtx()), { left: 0 });
+  });
+  report(t, "example clean up", "first", cleaned, { jira: 6, rounds: 6, kvs: 17 });
+  assert.deepEqual(env.jira.state.projects, {});
+  assert.deepEqual([...env.store.inner.store.keys()].sort(), before, "nothing stored for the example is left");
 });
 
 test.after(() => {

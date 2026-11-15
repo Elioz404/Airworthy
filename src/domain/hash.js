@@ -1,4 +1,4 @@
-// SHA-256 of a UTF-8 string, lowercase hex (SPEC 5). node:crypto is available in the Forge
+// SHA-256 of a UTF-8 string, lowercase hex. node:crypto is available in the Forge
 // Node runtime and is the only import the domain allows.
 import { createHash } from "node:crypto";
 import { canonicalJson } from "./canonicalJson.js";

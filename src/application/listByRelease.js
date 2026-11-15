@@ -1,4 +1,4 @@
-// Project page "Known issues by release" (SPEC 2.4): one repository query, one batched world,
+// Project page "Known issues by release": one repository query, one batched world,
 // one versions read, `evaluate` per card. At most LIMITS.RELEASE_LIST_CARDS cards (newest
 // first) are evaluated per load, so the page answers inside the resolver time limit on any
 // project; `shown` and `total` tell the page when the list is partial.

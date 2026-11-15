@@ -1,14 +1,14 @@
-// Replays a battery case (SPEC 7) through the application: the use cases of src/application
+// Replays a battery case through the application: the use cases of src/application
 // wired to in-memory fakes (the fake Jira and memory KVS of test/support, behind the real card
 // repository, settings and per-project clock). The harness plays Jira: it changes the fake Jira
-// world as SPEC 7.1 states and builds, for each event, a Jira-shaped product-event payload
+// world as the battery's README states and builds, for each event, a Jira-shaped product-event payload
 // (issue, changelog items, atlassianId) that goes through the real trigger handlers
 // (src/handlers/triggers.js: key validation) and the real event mappers
 // (src/adapters/jira/eventMapper.js) before it reaches the use case. What the harness assumes
 // about Jira, and the eval does not check: the payload shape (taken from the mappers and their
 // tests), one event per issue with its own changelog id on a bulk move, the same changelog id
 // on a redelivery, and selfGenerated false (no event here comes from the app's own writes).
-// After every step it runs the scheduled reconcile pass (SPEC 7.1, last paragraph); in
+// After every step it runs the scheduled reconcile pass; in
 // production that pass is a scheduled trigger every five minutes (manifest.yml), so with
 // { reconcile: "clock" } it runs on clockAdvance steps only. It then reads what each step
 // expects:

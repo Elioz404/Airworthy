@@ -1,4 +1,4 @@
-// jira:projectPage entry: "Known issues by release" + Setup (SPEC 2.4, 11.2). Subpages are
+// jira:projectPage entry: "Known issues by release" + Setup. Subpages are
 // Custom UI only, so Setup is a tab on the same page.
 import React from "react";
 import { Button, Heading, List, ListItem, Spinner, Stack, Tab, TabList, TabPanel, Tabs, Text, useProductContext } from "@forge/react";

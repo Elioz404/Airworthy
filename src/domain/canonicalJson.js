@@ -1,5 +1,5 @@
-// Canonical JSON (SPEC 5): keys sorted by UTF-16 code units, no whitespace, undefined omitted.
-// Same output as the SPEC 5 reference `canon`, but iterative, so deeply nested input cannot
+// Canonical JSON: keys sorted by UTF-16 code units, no whitespace, undefined omitted.
+// Same output as the reference `canon` of the design notes, but iterative, so deeply nested input cannot
 // overflow the call stack. Cyclic input throws a TypeError (the reference never terminates).
 export function canonicalJson(root) {
   const isNode = (v) => v !== null && typeof v === "object";

@@ -1,10 +1,11 @@
-// Setup tab: the ship policy of this project (SPEC 8.5), whether the example project exists and
-// the project's simulated clock days (SPEC 11), whether a Teamwork Graph connection exists and
+// Setup tab: the ship policy of this project, whether the example project exists (and whether
+// its setup finished), the project's simulated clock days, whether a Teamwork Graph connection exists and
 // whether this project's known issues are written to it (off by default).
 // The policy is stored per project, so Administer project on one project never changes what
 // another project may ship.
 import { AppError, ERROR_CODES } from "./errors.js";
-import { EXAMPLE_COUNTS, EXAMPLE_PROJECT } from "./example/seed.js";
+import { EXAMPLE_COUNTS, EXAMPLE_KEY_CANDIDATES, EXAMPLE_PROJECT } from "./example/seed.js";
+import { isSetupComplete, setupProgress } from "./setUpExampleProject.js";
 import { clockView } from "./simulatedClock.js";
 import { graphStatus, removeCards } from "./graphSync.js";
 
@@ -22,7 +23,17 @@ export function makeGetSetup(ports) {
       policy,
       graph,
       clock: clockView(simulatedDays),
-      example: { exists: Boolean(example), projectKey: example?.projectKey ?? null, key: EXAMPLE_PROJECT.key, counts: EXAMPLE_COUNTS },
+      example: {
+        exists: Boolean(example),
+        // false while a setup that stopped part way can be continued or cleaned up
+        complete: example ? isSetupComplete(example) : false,
+        progress: example ? setupProgress(example) : null,
+        projectKey: example?.projectKey ?? null,
+        projectName: EXAMPLE_PROJECT.name,
+        key: EXAMPLE_PROJECT.key,
+        keyCandidates: EXAMPLE_KEY_CANDIDATES,
+        counts: EXAMPLE_COUNTS,
+      },
     };
   };
 }

@@ -5,8 +5,10 @@
 A Forge app for Jira (Codegeist 2026, Apps for Software Teams). Confidence isn't zero known
 issues. It's zero unmanaged ones.
 
-> Status: **alpha**. The layer-1 core runs end to end on a live Jira Cloud site (Spanish UI),
-> all five judge steps included, as of 2026-11-15 (see [Live-site log](#live-site-log)).
+> An earlier build was run on a live Jira Cloud site (Spanish UI) on 2026-11-15: setup, judge steps
+> 1 to 4 and the 4.3 release of step 5, the Rovo agent and the Teamwork Graph connector. The setup
+> in four parts, "Keep, with new terms" and "Clean up example" are covered by tests and not yet
+> recorded on a live site. See the [Live-site log](#live-site-log).
 
 ## The problem
 
@@ -51,17 +53,20 @@ transition and never calls a release "fine".
 | Fixed in &lt;V&gt; / Withdrawn | grey, closed |
 | Can't check &lt;key&gt; | red is kept for this kind of error only |
 
-## Try it in 3 minutes
+## Try it in about 5 minutes
 
-Full walkthrough with every expected string: [JUDGES.md](JUDGES.md). Jira assigns the example's
-keys in order: PLN-1 is the workaround task, PLN-2 to PLN-5 are the bugs. Short version:
+Full walkthrough with every expected string and what you need before you start (a Jira admin,
+the "Allow access" popup, a company-managed project to start from): [JUDGES.md](JUDGES.md).
+Jira assigns the example's keys in order: PLN-1 is the workaround task, PLN-2 to PLN-5 are the
+bugs. After a change in the same issue view, if the card has not changed, wait a few seconds and
+press "Check now". Short version:
 
 | # | Do this | You should see |
 |---|---|---|
-| 1 | Any project page → **Known issues by release** → tab **Setup** → **"Set up example project"** → Confirm | Preview "Will create: 1 project, 4 versions, 5 issues". In the new project **Planner Web** (`PLN`): "4.1 · 1 known issue · holding", "4.2 · 2 known issues · holding", "4.3 · upcoming · 1 with no owner yet" |
-| 2 | Create a bug in PLN with component **Google sync** and Affects version **4.2** | On the new bug: "Known issue in 4.2 · Google sync duplicates events after token refresh". PLN-3 shows "Seen in 1 incoming bug" |
+| 1 | A company-managed project → **Apps** → **Known issues by release** → tab **Setup** → **"Set up example project"** → Confirm | Preview "Will create: 1 project, 4 versions, 5 issues", then "Created Planner Web (PLN). Open it: Apps > Known issues by release". In **Planner Web**: "4.1 · 1 known issue · holding", "4.2 · 2 known issues · holding", "4.3 · upcoming · 1 with no owner yet" |
+| 2 | In PLN, create a bug in the full Create dialog with Component **Google sync** and Affects version **4.2** | On the new bug: "Known issue in 4.2 · Google sync duplicates events after token refresh". PLN-3 shows "Seen in 1 incoming bug" |
 | 3 | On **PLN-4**, change Fix version 4.3 → 4.4 | "Needs a decision" and "Fix moved 4.3 → 4.4 by &lt;you&gt; at HH:MM · nobody decided" |
-| 4 | Move the workaround **PLN-1** out of Done | PLN-1: "3 known issues need a decision"; the bug from step 2: "Workaround not holding since HH:MM · escalate to Ana R." |
+| 4 | Open **PLN-1**, move it out of Done, then back to Done | Before: "2 holding · 1 needs a decision". Out of Done: "3 known issues need a decision"; the bug from step 2: "Workaround not holding since HH:MM · escalate to Ana R.". Back in Done: "2 holding · 1 needs a decision" |
 | 5 | **Release 4.3**, then on PLN-4 press **"Keep, with new terms"** | PLN-2, PLN-3 and the step-2 bug: "Fixed in 4.3". PLN-4: "Needs a decision · also in 4.3", then "Holding" with you as owner |
 
 Optional, best before step 5 (cards still on the example's original due date):
@@ -70,7 +75,9 @@ Optional, best before step 5 (cards still on the example's original due date):
 |---|---|
 | Open **PLN** → **Known issues by release** → **Setup** → **Advance clock** (the clock is kept per project) → press **+14 days** twice (the example's due date is 21 days after setup) | Every card and the release list of that project show the **SIMULATED +28 days** badge; PLN-4 shows "Needs a decision" with "Past due · &lt;date&gt;", with nobody touching an issue. Its `knownIssue` property carries `simulated: true`. **Reset** goes back to the real clock |
 
-Setup → **"Clean up example"** removes everything it created: "Nothing left behind".
+Setup → **"Clean up example"** → **"Delete permanently"** deletes the PLN project for good, with
+everything in it (issues you added included), and what the app keeps for it: "Nothing left
+behind". Uninstalling the app before that leaves PLN behind.
 
 ## How it uses connected context
 
@@ -107,6 +114,8 @@ the app works the same.
 - Owners show by their example label, as "you", or as "the owner shown on PLN-4": the app has no
   user-read scope, so it never looks up names.
 - Times in agent answers are UTC.
+- The actions return finished sentences; Rovo words its reply itself from them, so a reply reads
+  like the lines above rather than matching them letter for letter.
 
 ## Teamwork Graph
 
@@ -143,10 +152,10 @@ shows "Teamwork Graph: not connected" with the step below.
   by default), and such a card's document is deleted once that is seen; and only issue keys,
   versions, dates and states, never a summary, owner name or customer note. On an asApp update, a
   card whose defect the app can no longer read has its document deleted.
-- **Status:** built and tested with a fake graph client; connection checked on a live site:
-  pending. Not yet confirmed on a live site: that a connector works in an app installed by
-  link, the `associations` and `type.category` shapes (the guide and the SDK types differ; we
-  follow the SDK types), and icon resource paths. Notes:
+- **Status:** connected and written on a live site (2026-11-15): the graph took all 4
+  documents of the example project, with the `associations` and `type.category` shapes of the
+  SDK types. Not yet run: the connector in an app installed by the distribution link. How fast
+  documents appear in Search and Rovo depends on Atlassian indexing. Notes:
   [docs/ROVO-AND-GRAPH-NOTES.md](docs/ROVO-AND-GRAPH-NOTES.md).
 
 ## Architecture
@@ -196,9 +205,9 @@ src/composition.js  The only place adapters are wired to use cases
 
 ## How it's tested
 
-`npm test` (`node --test`) on Node 24: **299 tests, 0 failing** (294 test cases in 24 test
-files; `node --test` also loads the 5 test-support modules as files). The per-suite counts
-below were taken earlier and have not all been recounted.
+`npm test` (`node --test`) on Node 24: **356 tests, 0 failing**. That is 351 test cases in 26
+test files, plus the 5 test-support modules under `test/support/`, which `node --test` also
+loads and counts as one passing test each. Counted on 2026-11-15:
 
 | Suite | Count | What it covers |
 |---|---|---|
@@ -207,14 +216,18 @@ below were taken earlier and have not all been recounted.
 | Property tests (fast-check) | 14 | Determinism, purity, state precedence, reason order, hashing; 500 runs each, 2000 for the oracle |
 | Engine hardening | 15 | Golden hashes, canonical JSON, malformed instants, host time zone independence, unknown supports read as unreadable |
 | Domain rules | 7 | Proposed due date, "Keep" prefill, policy, match ordering, grouping, at most two Jira writes per decision, text rules |
-| Application use cases (fakes) | 74 | Card views, decisions, Own it, ship + per-project policy, incoming match and restricted defects, silent moves and grouping, release closure, reconcile, setup, payload validation, permission denial, failed writes, bounded work on large projects (resumable cursor, batched storage reads, deferred releases, concurrent moves) |
-| Adapters (captured REST payloads) | 19 | Bulkfetch chunking, changelog paging, 403 → unreadable, retries with Retry-After, path-safe routes, identity per write |
+| Application use cases (fakes, 13 files) | 151 | Card views, decisions, Own it, ship + per-project policy, incoming match (on create and on a later edit) and restricted defects, silent moves and grouping, release closure, reconcile, example setup in phases and clean up, "Advance clock", Rovo actions, Teamwork Graph sync, payload validation, permission denial, failed writes, call budget, bounded work on large projects |
+| Adapters (captured REST payloads, 4 files) | 41 | Bulkfetch chunking, changelog paging, 403 → unreadable, retries with Retry-After, path-safe routes, identity per write, storage keys |
+| Frontend refresh schedule | 9 | Debounce, minimum interval and echo window of the same-view refresh |
 | Fixture structure | 56 | Every scenario and battery file is well formed |
 | Battery eval (`test/eval.test.mjs`) | 6 | Both scores of `npm run eval`, the label of each miss, and the two variants below |
 | Impact script (`test/impact.test.mjs`) | 4 | Version order (`3.0.0-beta-2` before `3.0.0`), placeholder buckets, the bot check |
+| **Total** | **351** | |
 
 Fixtures under `test/fixtures/` are frozen with SHA-256 before the engine is written and are
-never edited to fit the code (`npm run verify:frozen`, 57 files).
+never edited to fit the code (`npm run verify:frozen`, 57 files). "SPEC" in the fixture notes refers to
+the design notes the fixtures were written from; the fixtures themselves are the published
+contract.
 
 ### Battery: Airworthy against a naive rule chain
 
@@ -247,7 +260,7 @@ States only (card states and JQL count): naive rule chain 2/7 · Airworthy 7/7
 - Airworthy's side runs the application use cases on in-memory fakes, entered through the real
   trigger handlers and event mappers with Jira-shaped payloads the harness builds; the shape of
   real Jira events is covered separately by the mapper tests, not by the eval. The eval runs the
-  scheduled reconcile after every step (SPEC 7.1). In production it runs every five minutes, so
+  scheduled reconcile after every step. In production it runs every five minutes, so
   B-6 (a property edited by REST) is repaired within that interval, not at once: with
   `--reconcile clock` Airworthy misses B-6 at step 2 and scores 6/7.
 - A stronger baseline is the next test: two people outside the project try to rebuild the five
@@ -301,15 +314,27 @@ external egress. The app talks to Jira only.
   never "Holding", and leaks no key or summary.
 - **No leaks.** Errors return a code only; stack traces stay in the logs. Other 4xx are never retried;
   429 and 503 are retried up to twice, honouring Retry-After within the time budget. A failed write leaves the card unchanged.
+- **Known `npm audit` advisories.** `npm audit --omit=dev` reports advisories in transitive
+  packages of the Forge SDK (`glob` and `minimatch` under `@forge/manifest`, `prosemirror-view`
+  under the `@atlaskit` ADF packages). The app does not use the affected paths (manifest file globbing, editor paste handling), and the only offered fix
+  (`npm audit fix --force`) downgrades `@forge/bridge` to an older major, so the SDK packages
+  are kept at their latest versions and updated as Atlassian publishes fixes.
 
 ## Install (judges)
 
 **[Install Airworthy on your Jira Cloud site](https://developer.atlassian.com/console/install/181ef1e9-eb91-4c4c-8b78-0dbf19b05f4f?signature=AYABeDgV6N0DWuPwG20juD0WgWQAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB%2FZVorxxH0LE02sdGPRHPkwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKM%2BsqIVWhiM3KIIGgIBEIA7luX9sTaqw6Uug4npqTIawO9vNFRYkLMG2CsqYl93%2BRpYsM9jQuDoPMINmNEXPOchOiYIih8vffUiQpwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHYzrD%2B0LhMKt3sFE7FuvpzAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMFqQHFF3QvCVGdVRiAgEQgDvKPU3xSX64wZ3YsJ%2FEW2TmK%2FPOh7hyw%2Fg%2Bu0nWinKlvlbQIcm9rs53dlD981gd169V7IAZR6CcNNHd7QAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfWQ230B3UdKdnsQ7qzYzlMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyzSuUxpz%2BhRQ2J2jQCARCAO1Ajg%2Bp6xU50V32eWpyIWbtiv%2BA2H8a3pPtK6a4qFWYVbjhYpOC2%2B%2F8jki1Htnfq0XyjKCY7HY0BNbHBAgAAAAAMAAAQAAAAAAAAAAAAAAAAALmhQfuXs8dN2NAu5a4roBr%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLDcg3DJoxLyLK1U5t9IkWWE2%2BBcKPZrSAjbfsIXU5sOR18DYlx2ykCeLUnGRfEt9rV84B4A3NZc%2Fnh8PL40GzJ%2F8c%3D&product=jira)** (production build).
 
-1. Open the install link and pick your Jira Cloud site (you need to be a site admin; the
-   example setup creates a project).
-2. Open any company-managed project → **Apps** → **Known issues by release** → **Setup**.
+1. Open the install link, pick your Jira Cloud site and allow access. Installing needs a site or
+   organization admin, or a Jira admin on a site that lets product admins install apps; the
+   example setup needs a Jira admin, because it creates a project as you.
+2. Open a company-managed project (create one if the site has none) → **Apps** →
+   **Known issues by release** → **Setup**.
 3. Follow [JUDGES.md](JUDGES.md).
+
+Version numbers: Forge numbers each deployment of the app itself (the console and the "Manage
+apps" page show that number, for example 3.0.0). The `0.1.0` in `package.json` is only the npm
+package's field and is not used. The 4.1 to 4.4 versions are releases of the fictional Planner
+Web project that setup creates.
 
 ## Local development
 
@@ -334,7 +359,7 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Card, ship modal, release list, Setup tab (UI Kit) | Built |
 | Triggers, five-minute reconcile, JQL aliases | Built; run on a live site (2026-11-15) |
 | Same-view refresh after a transition | Partial. The panel listens for `JIRA_ISSUE_CHANGED` as the Forge docs describe, but on a live site (2026-11-15) Jira did not deliver that event to this UI Kit panel. The card is always current when the issue is opened; after a change in the same view, press "Check now" |
-| Example project setup | Built; runs on a live site (2026-11-15). Needs a Jira admin |
+| Example project setup | Built. An earlier one-call version ran on a live site (2026-11-15); the four-part setup with "Continue setup" and the `PLN2`-`PLN9` fallback is tested, not yet run on a live site. Needs a Jira admin |
 | Battery replay against naive rules (`npm run eval`) | Built: naive rule chain 1/7 (2/7 states only) · Airworthy 7/7 |
 | "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
 | Rovo agent (`get_known_issues`, `before_you_touch`) | Runs on a live site with Rovo (2026-11-15): "Can I close PLN-1?" and "Which known issues are in 4.2?" answered from live data |
@@ -344,15 +369,20 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Live-site log
 
 Run by hand on a Jira Cloud development site whose UI is in Spanish ("Error" instead of "Bug",
-"Finalizada" instead of "Done"), app version 4.1.0, 2026-11-15:
+"Finalizada" instead of "Done"), 2026-11-15, with an earlier build: its setup ran in one call, with
+no progress lines, no "Created ..." line and no `PLN2` fallback. "Keep, with new terms" and
+"Clean up example" were not part of that run.
 
 | Step | Result |
 |---|---|
 | 1. Set up example project | Preview "Will create: 1 project, 4 versions, 5 issues"; list shows 4.1 · 1, 4.2 · 2, 4.3 · 1 with no owner yet |
-| 2. Create a bug in Google sync, affects 4.2 | Linked to the known issue and shows "Known issue in 4.2 … Workaround in place (PLN-1) · Fix in 4.3 · Owner: Ana R." |
+| 2. Create a bug in Google sync, affects 4.2 | Linked to the known issue; its card shows the incoming lines ("Known issue in 4.2 · Google sync duplicates events after token refresh", "Workaround in place (PLN-1) · Fix in 4.3, due ... · Owner: Ana R.") |
 | 3. Move a fix version 4.3 → 4.4 | That card needs a decision |
 | 4. Take PLN-1 out of Done, then back | 3 cards across 2 releases and 2 owners need a decision; `knownIssueState = "needs-decision"` returns 3; the incoming bug says the workaround is not holding. Back in Done: 2 hold again, 1 still needs a decision |
 | 5. Release 4.3 | The 2 cards whose fix shipped are fixed in 4.3; the third still needs a decision |
+| Same issue view | The card panel did not update by itself after a change in the same view (Jira did not deliver `JIRA_ISSUE_CHANGED` to it); "Check now" or reopening the issue showed the new state |
+| Rovo agent | "Can I close PLN-1?" and "Which known issues are in 4.2?" answered from live data, in Rovo's own words |
+| Teamwork Graph | Connector connected; the graph took all 4 documents of the example project |
 
 What the live run changed in the code: one React copy only, the native "Allow access" prompt is no
 longer hidden, project creation uses the granular `write:project:jira` + `read:project:jira`

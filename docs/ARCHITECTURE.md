@@ -4,8 +4,9 @@ Architecture of the layer-1 core (Jira only). The frozen fixtures under `test/fi
 behaviour, strings and data shapes; this file defines where each piece
 of code lives, which way dependencies point, and which Forge permission each flow uses.
 
-Status: implemented for layer 1 (Jira only). Items marked **VERIFY** depend on a platform
-behaviour that must be checked on a live site before they are relied on; each has a fallback.
+Status: implemented for layer 1 (Jira only) and layer 2 (Rovo agent, Teamwork Graph connector),
+and run on a live development site on 2026-11-15. Section 11 lists what that run settled and what
+is still open.
 
 ---
 
@@ -17,11 +18,11 @@ behaviour that must be checked on a live site before they are relied on; each ha
         v                                                     |
  +-------------------------------+        +-------------------v-----------+
  | src/frontend   (UI Kit)       |        | src/handlers/triggers.js      |
- | views + shared card, format   |        | src/handlers/scheduled.js     |
+ | views + shared card, format   |        | (and the scheduled reconcile) |
  +---------------+---------------+        +-------------------+-----------+
                  |                                            |
  +---------------v--------------------------------------------v-----------+
- | src/handlers/resolver.js   thin Forge glue: context -> validate -> call |
+ | src/handlers/ resolver, rovo, graph: context -> validate -> use case   |
  +---------------------------------+---------------------------------------+
                                    |  (composition root wires adapters)
  +---------------------------------v---------------------------------------+
@@ -55,34 +56,43 @@ cases. Tests build the same use cases with in-memory fakes from `test/support/fa
 
 ```
 src/
-  index.js                     Forge function exports only (handler, triggers, scheduled)
+  index.js                     Forge function exports only (resolver, triggers, reconcile, Rovo, graph)
   composition.js               builds adapters, returns use cases bound to them
   domain/
-    index.js                   re-exports (keeps old test imports working)
-    constants.js               frozen STATES, JQL_STATE, REASON_CODES, SUPPORT_KINDS, ACTIONS
-    canonicalJson.js           SPEC 5 canonical form
-    instant.js                 parseInstant, compareInstants
+    index.js                   re-exports
+    constants.js               frozen STATES, JQL_STATE, REASON_CODES, SUPPORT_KINDS, ACTIONS, LIMITS
+    errors.js                  AppError + codes (re-exported by application/errors.js)
+    canonicalJson.js           canonical form hashed by evaluate
+    instant.js                 parseInstant, compareInstants, day arithmetic
     hash.js                    sha256Hex (node:crypto)
     worldReader.js             readability rules, changelog index (memoised per changelog)
     supports.js                one reason handler per kind {done, fixIn, due}
-    evaluate.js                precedence + hash assembly only (SPEC 3, 5)
-    terms.js                   proposeTerms(defect, links, versions, today)      (SPEC 8.5)
-    policy.js                  isBlockedByPolicy(issue, policy)                  (SPEC 8.5)
-    incomingMatch.js           matchIncoming(bug, openCards, defects)            (SPEC 8.4)
-    silentMove.js              detectSilentMove(change, card?, versionState)     (SPEC 8.1)
-    moveLog.js                 groupMove(log, move, releases) -> new log         (SPEC 8.2)
-    decisions.js               decide(action, card, result, actor, now) -> Effects (SPEC 9)
+    evaluate.js                precedence + hash assembly only
+    terms.js                   proposeTerms, prefillKeepTerms
+    policy.js                  isBlockedByPolicy(issue, policy)
+    incomingMatch.js           incomingCandidates, matchIncoming
+    silentMove.js              detectSilentMove(change, card?, versionState)
+    moveLog.js                 groupMove(log, move, releases) -> new log
+    decisions.js               planDecision / decide -> Effects
     cache.js                   toKnownIssueProperty, toHoldingUpProperty, needsRewrite
-    text/graphLines.js         knownIssueDocument, graphAssociations (layer 2, 4.5)
+    text/
+      format.js                HH:MM, MMM D (Intl.DateTimeFormat, viewer zone), fragments, people as parts
+      cardLines.js             card lines: header, reasons, rests on, support and incoming lines
+      actionLines.js           previews, comments, release rows, move log, Setup lines
+      agentLines.js            plain-text answers of the Rovo actions (UTC)
+      graphLines.js            knownIssueDocument, graphAssociations (layer 2, 4.5)
   application/
-    getCardForIssue.js  getHoldingUp.js  listByRelease.js
-    proposeTerms.js     shipAsKnownIssue.js  ownIt.js  decide.js
-    onIssueCreated.js   onIssueUpdated.js    onVersionReleased.js  reconcile.js
+    getCardForIssue.js  getHoldingUp.js  listByRelease.js  viewModels.js
+    proposeTerms.js     shipAsKnownIssue.js  decide.js (decide + ownIt)  executeEffects.js
+    onIssueCreated.js   onIssueUpdated.js    onVersionReleased.js  applyRelease.js  reconcile.js
+    evaluation.js  moveLog.js  guards.js  budget.js  parallel.js
+    projectTime.js  simulatedClock.js   per-project "Advance clock"
+    managePolicy.js            per-project ship policy and Teamwork Graph choice
     setUpExampleProject.js  cleanUpExample.js
+    agentAnswers.js            Rovo actions get_known_issues, before_you_touch (layer 2)
     graphSync.js               Teamwork Graph: publish / remove card documents (layer 2, 4.5)
-    viewModels.js              domain result -> structured view model (no strings)
-    errors.js                  AppError + codes
-    example/seed.js            example-project definition (data only, SPEC 11.1)
+    errors.js                  re-exports the domain errors
+    example/seed.js            example-project definition (data only)
   ports/
     index.js                   JSDoc @typedef for every port below
   adapters/
@@ -91,38 +101,43 @@ src/
       reader.js                JiraReader (asUser or asApp factory)
       writer.js                JiraWriter
       permissions.js           Permissions (mypermissions asUser)
-      mappers.js               REST payload -> world shape; changelog merge (SPEC 4)
+      exampleGateway.js        ExampleGateway: the example project, versions, components, issues
+      mappers.js               REST payload -> world shape; changelog merge
       eventMapper.js           Forge event -> domain event {eventId, key, changes, actor, at}
       siteInfo.js              site base URL (serverInfo), for links from Teamwork Graph documents
     graph/
       publisher.js             GraphPublisher on an injected @forge/teamwork-graph client
     kvs/
+      keys.js                  storage key builders and the allow-list pattern
       cardRepository.js        CardRepository on @forge/kvs
-      settings.js              policy, example manifest
+      settings.js              policy, clock, graph choice, example manifest
     clock.js                   systemClock
     logger.js                  structured, levelled, no personal data
   handlers/
     resolver.js                resolver definitions (one per use case)
-    triggers.js                onIssueCreated / onIssueUpdated / onVersionReleased
+    triggers.js                onIssueCreated / onIssueUpdated / onVersionReleased / reconcile
+    rovo.js                    Rovo action handlers (asUser, read only)
     graph.js                   graph:connector onConnectionChange
-    scheduled.js               reconcile entry point
     validation/
       schemas.js               payload schemas per resolver
+      agentInputs.js           checks for the inputs the Rovo model fills in
       patterns.js              ISSUE_KEY, VERSION_NAME, ISO_INSTANT
   frontend/
     card/index.jsx             issueContext entry (defect, support, incoming variants)
+    card/OwnIt.jsx             "Own it": tick proposed terms, preview, confirm
     ship/index.jsx             issueAction entry
-    releases/index.jsx         projectPage entry (Releases tab, Setup tab)
+    releases/index.jsx         projectPage entry (Known issues by release tab, Setup tab)
+    releases/Setup.jsx         example project, policy, "Advance clock", Teamwork Graph
     shared/
-      KnownIssueCard.jsx       the one card component (SPEC 2)
-      CardHeader.jsx OwnerRow.jsx RestsOnRow.jsx ReasonList.jsx DecisionBar.jsx
-      ConfirmStep.jsx          "Will change: ..." / "Will create: ..." preview
-      ErrorState.jsx           "Can't check right now" + retry
+      KnownIssueCard.jsx       the one card component (three variants)
+      DecisionBar.jsx          "Bring the fix forward", "Keep, with new terms", "Withdraw it"
+      ConfirmStep.jsx          "Will change: ..." preview, then confirm
+      TermsPicker.jsx          tick the terms a known issue rests on
+      Parts.jsx                text parts, users rendered by UI Kit User
+      ErrorState.jsx           error line + "Check now"
       useResolver.js           {data, error, loading, reload, refresh}; drops stale responses
       useSameViewRefresh.js    card refetch on JIRA_ISSUE_CHANGED + focus fallback
       refreshSchedule.js       debounce and minimum-interval rule; pure, node-testable
-      format.js                HH:MM, MMM D (Intl.DateTimeFormat, viewer zone), fragments,
-                               reason lines (SPEC 2.5, 2.6); pure, node-testable
       mount.jsx                ForgeReconciler.render boilerplate
 ```
 
@@ -134,17 +149,17 @@ in `src/` is `src/application/example/seed.js`, and it is only read by `setUpExa
 ## 3. Domain (`src/domain/`)
 
 Pure functions, no I/O, no clock, no randomness, no mutation of inputs. Everything that the
-SPEC defines as a rule lives here and is tested under `node --test` with fast-check.
+design notes define as a rule lives here and is tested under `node --test` with fast-check.
 
 | Module | Input -> output |
 |---|---|
-| `evaluate(card, world, now)` | SPEC 5 result. Split into `collectReadValues`, `reasonsFor` (handler map per kind, explicit fallback for unknown kinds = malformed, never "due"), `resolveState`, `computeHash`. Behaviour and hash bytes unchanged; the existing 133 tests keep running. |
-| `proposeTerms(defect, links, versions, today)` | `{restsOn, releases, due}` per SPEC 8.5. `today` is an argument. |
+| `evaluate(card, world, now)` | `{state, reasons, fixedIn?, evaluatedAt, hash}`, as pinned by the frozen scenarios. Split into `collectReadValues`, `reasonsFor` (handler map per kind, explicit fallback for unknown kinds = malformed, never "due") and `resolveState`, plus the hash. |
+| `proposeTerms(defect, links, versions, today)` | `{restsOn, releases, due}`. `today` is an argument. |
 | `isBlockedByPolicy(issue, policy)` | `{blocked, by: "label"|"component", value}` |
 | `matchIncoming(bug, openCards, defects)` | `{cardId, matchedBy} | null` (link wins, then lowest defect number) |
 | `detectSilentMove(change, openCard, versionState, now)` | `{createCard: Card|null, logMove: Move|null}` |
 | `groupMove(moveLog, move, releases)` | new move log (120 s same-actor window, release window) |
-| `decide(action, card, result, ctx)` | `Effects`: an ordered list of intended writes, e.g. `[{type:"setFixVersions", key, remove, add}, {type:"addComment", key, body}, {type:"saveCard", card}, {type:"logDecision", row}]`. At most two Jira writes per SPEC 9. Also returns the exact preview line data. |
+| `decide(action, card, result, ctx)` | `Effects`: an ordered list of intended writes, e.g. `[{type:"setFixVersions", key, remove, add}, {type:"addComment", key, body}, {type:"saveCard", card}, {type:"logDecision", row}]`. At most two Jira writes per decision. Also returns the exact preview line data. |
 | `cache.*` | entity property values `{state, release, evaluatedAt, hash}` and `{holdingUpCount, cards}`; `needsRewrite(stored, fresh)` compares hashes |
 
 Because decisions are "input -> list of intended writes", the same function produces the
@@ -173,7 +188,7 @@ listProjectVersions(projectId)  -> [{ name, released, releaseDate, order }]
   Two errors are never mapped to `unreadable`: Forge's `NEEDS_AUTHENTICATION_ERR` (from any
   read, including the issue type and status lookups) propagates untouched so Jira shows its
   "Allow access" prompt, and a spent time budget propagates so a job pauses and resumes.
-- Batching (SPEC 10.1, at most 3 calls for one card):
+- Batching (at most 3 calls for one card):
   1. `POST /rest/api/3/issue/bulkfetch` with `issueIdsOrKeys` (defect + every `done` key),
      `fields=status,fixVersions,issuetype,labels,components,versions,issuelinks,project`.
      No JQL is built from stored data, so no injection surface. Chunks of 100 keys.
@@ -182,7 +197,7 @@ listProjectVersions(projectId)  -> [{ name, released, releaseDate, order }]
      Paginated by `nextPageToken`, page cap per call.
   3. `GET /rest/api/3/project/{projectId}/version` (paginated) only when a `fixIn` version is
      not already present on the defect's `fixVersions` payload.
-- `mappers.js` merges one history's remove/add items into one fixVersion entry (SPEC 4), maps
+- `mappers.js` merges one history's remove/add items into one fixVersion entry, maps
   status items by `fieldId`, never by localized display names, and drops every other item.
 - `http.js`: route-tagged `requestJira`, retries 429/503 with `Retry-After` (max 2), and a
   20 s time budget per invocation. Keys not read when the budget runs out become unreadable:
@@ -215,20 +230,19 @@ Cache writes run asApp so the cache never depends on who opened the issue.
 ### 4.3 CardRepository (`@forge/kvs`)
 
 Forge KVS through `@forge/kvs` (the current package; the older `storage` export of
-`@forge/api` is not used). VERIFY at install: latest `@forge/kvs` version and `kvs.transact`
-availability. Behind the port so Forge SQL (SPEC 10.4 tables) can replace it without touching
+`@forge/api` is not used). Behind the port, so Forge SQL could replace it without touching
 use cases.
 
 | Key | Value |
 |---|---|
-| `card:<cardId>` | Card (SPEC 6 shape + `id`, `projectId`, `releases`, `customerNote`, `ownerLabel` for example cards only) |
+| `card:<cardId>` | Card (the frozen card shape + `id`, `projectId`, `releases`, `customerNote`, `ownerLabel` for example cards only) |
 | `by-defect:<defectKey>` | `cardId` |
 | `rests-on:<issueKey>` | `[cardId]` reverse index (defect and every `done` key) |
 | `by-project:<projectId>` | `[cardId]` |
-| `decision:<cardId>:<at>` | SPEC 9 decision row |
+| `decision:<cardId>:<at>` | decision row (action, actor, time, terms) |
 | `match:<incomingKey>` | `{cardId, matchedBy, at}` |
 | `matches:<cardId>` | `[incomingKey]` incoming bugs matched to a card (count on the card, associations in the graph) |
-| `move:<projectId>:<ms>:<issueKey>:<n>` | one row per fix version move; grouped into SPEC 8.2 entries when read, so concurrent events never overwrite each other; pruned daily to the newest 200 |
+| `move:<projectId>:<ms>:<issueKey>:<n>` | one row per fix version move; grouped into move log entries when read, so concurrent events never overwrite each other; pruned daily to the newest 200 |
 | `releases-pending` | `[{projectId, version, at, offset}]` releases whose "also in V" update did not finish inside its trigger; the scheduled job resumes them |
 | `event:<eventId>:<cardId>` | idempotency marker; pruned by the scheduled job after 30 days |
 | `intent:<defectKey>` | pending app-assisted write `{field, target, at}`, 120 s |
@@ -316,10 +330,11 @@ client from the composition root, so tests run the real adapter on a fake client
   and filtered (above), and documents are minimal: keys, versions, dates, states, reasons with
   people as "someone". No summary, owner, customer note or account id. Revisit if per-issue
   visibility is documented.
-- **VERIFY on a live site.** Connector use in an app installed by link; `associations.set` as a
-  list (SDK types) vs one object (relationships guide); `type.category` upper case (SDK types)
-  vs lower case (document page); icon resource paths in the module (the doc shows https URLs
-  only); the `security` field id; the field name inside a rejection's `entityId`.
+- **On a live site (2026-11-15).** The graph took the documents with `associations.set` as a
+  list and `type.category` upper case (the SDK types; the relationships guide and the document
+  page differ). Still open: a connector in an app installed by the distribution link, icon
+  resource paths in the module (the doc shows https URLs only), and the field name inside a
+  rejection's `entityId`.
 
 Docs: module https://developer.atlassian.com/platform/forge/manifest-reference/modules/teamwork-graph-connector/,
 `setObjects` https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/set-objects/,
@@ -339,7 +354,7 @@ issueKey?, projectId?, timezone}` comes from the Forge context, never from the p
 | Use case | Flow |
 |---|---|
 | `getCardForIssue` | Repository: is the issue a defect, a support (`rests-on`), or an incoming bug (`match`)? Defect: read world asUser, `evaluate`, view model; if the hash differs from the stored property and the snapshot had no unreadable keys, rewrite the cache and flag "Recomputed: the stored state didn't match". None of the three: `{kind:"none"}` empty state. |
-| `getHoldingUp` | Support variant (SPEC 2.2): evaluate every open card in `rests-on:<K>` against one shared world. |
+| `getHoldingUp` | Support variant: evaluate every open card in `rests-on:<K>` against one shared world. |
 | `listByRelease` | One project query, one batched world, `evaluate` per card, rows `{version, released, open, needsDecision, noOwner, fixed}`; the UI writes the line. |
 | `proposeTerms` | Read defect context asUser + versions, `isBlockedByPolicy`, `domain.proposeTerms`. |
 | `shipAsKnownIssue` | Validate terms, policy check server side, `Permissions.can(EDIT_ISSUES)`, save card + indexes, write cache. |
@@ -349,15 +364,15 @@ issueKey?, projectId?, timezone}` comes from the Forge context, never from the p
 | `onIssueUpdated` | Map event; skip if `event:` marker exists; skip changes matching an `intent`; fixVersion change -> `detectSilentMove` + `groupMove`; status/fixVersion on an indexed key -> re-evaluate affected cards (asApp), write cache only when the hash changes. |
 | `onVersionReleased` | Re-evaluate the version's cards: partial closure, "also in V", release window for grouping. |
 | `reconcile` (scheduled) | Resumes pending releases first, then a `{project, card}` cursor over `by-project` lists in chunks of 50: batched index check and repair, one asApp world per chunk, rewrite stale or edited caches, past-due states. The time budget is checked before every chunk (20 s minus a 3 s margin) and the cursor is saved before stopping. Old `event:` markers and move rows are pruned at most once a day. |
-| `setUpExampleProject` | `confirm:false` returns "Will create: 1 project, 4 versions, 5 issues" from `seed.js`; `confirm:true` creates items asUser, stores every created id in `example:<projectId>`, creates the example cards. |
-| `cleanUpExample` | Deletes exactly the ids in `example:<projectId>` (never a label search), then the cards; returns the count left (0 -> "Nothing left behind"). |
+| `setUpExampleProject` | `confirm:false` returns "Will create: 1 project, 4 versions, 5 issues" from `seed.js`; `confirm:true` runs the next of four phases (project, versions and components; issues; transitions, links and releases; cards), one resolver call each, so no call nears the resolver time limit. Items are created asUser under the first free key of `PLN`, `PLN2` ... `PLN9`; every created id and finished step is stored in the example manifest as soon as it exists, so a failed call resumes ("Continue setup"). A resumed phase first reads what Jira already holds (the project's components and versions, the example issues by label and summary) and adopts it, so an item that landed after the call ended is never created twice. Every call first checks the "Administer Jira" global permission; the project lead is the person whose call creates the project. |
+| `cleanUpExample` | Deletes exactly the issue ids in the example manifest (never a label search), then the project's cards, indexes, decisions, matches, moves, policy, clock, graph choice and documents, then the project itself, permanently (`enableUndo=false`); returns the count left (0 -> "Nothing left behind"). |
 | `getKnownIssues` (Rovo action) | Read only. `{issueKey}`: the issue's own card, its match and the cards resting on it; `{projectKey, version|component}`: `findProject` asUser, then that project's cards (newest 200). One asUser world, `evaluate` per card, cards whose defect the person cannot read are dropped; a hidden key or project is `NOT_FOUND`. Text from `domain/text/agentLines.js` (UTC), at most 20 items and 16 KB. No cache write. |
 | `beforeYouTouch` (Rovo action) | Read only. Cards with a `done` support on the key, evaluated asUser and passed to `supportView`; the sentence "Holding up N known issues in ...; owners ...; moving it out of Done asks them to decide." or "Nothing rests on K." |
 
 Errors: `AppError{code, status}` with codes `INVALID_INPUT`, `FORBIDDEN`, `NOT_FOUND`,
 `POLICY_BLOCKED`, `CONFLICT`, `PENDING_WRITE`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`,
 `STORAGE_NOT_READY`. Resolvers return `{ok:true, data}` or `{ok:false, error:{code}}`; the
-frontend maps codes to SPEC strings. Rovo actions (`src/handlers/rovo.js`) return the use case JSON, or `{found:false, error, message}` with "not-found", "invalid-input" or "unavailable"; the consent error is rethrown. Stack traces stay in logs.
+frontend maps codes to fixed strings. Rovo actions (`src/handlers/rovo.js`) return the use case JSON, or `{found:false, error, message}` with "not-found", "invalid-input" or "unavailable"; the consent error is rethrown. Stack traces stay in logs.
 
 ---
 
@@ -369,7 +384,7 @@ against its schema -> call the use case -> return the envelope.
 - Issue key: always `context.extension.issue.key`; project: `context.extension.project.id`;
   actor: `context.accountId`. Payload fields with the same meaning are rejected.
 - `patterns.js`: `ISSUE_KEY = /^[A-Z][A-Z0-9_]{1,254}-[1-9][0-9]{0,9}$/`; version name: string,
-  1-255 chars, no control characters; instant: SPEC 5 ISO UTC via `parseInstant`.
+  1-255 chars, no control characters; instant: ISO 8601 with a zone via `parseInstant`.
 - `schemas.js` (no dependency, small hand-written validators, unit-tested):
   - `restsOn`: array of 1-10 supports, `kind` in `done|fixIn|due`, `done.key` matches
     `ISSUE_KEY`, `fixIn.version` matches the version rule, `due.at` parses.
@@ -401,13 +416,12 @@ against its schema -> call the use case -> return the envelope.
   debounce is cancelled and issue events are ignored for 8 s, the echo of the app's own writes.
   No polling. The timing rule lives in `refreshSchedule.js` and is unit-tested.
 - `KnownIssueCard` renders the three variants (defect, support, incoming) from the view model.
-- `format.js` renders SPEC 2.5/2.6 strings from structured data with `Intl.DateTimeFormat` in
+- `src/domain/text/` renders the card strings from structured data with `Intl.DateTimeFormat` in
   the viewer's time zone (from the product context; UTC in tests) and guards invalid dates.
 - Owners render with UI Kit `User` from accountIds (no user-read scope needed); example
   cards show their stored `ownerLabel`.
-- `jira:issueContext` shows only on relevant issues: `displayConditions` on the `knownIssue`,
-  `holdingUp` or `knownIssueRef` properties (VERIFY spike S2). Fallback: always shown, with a
-  one-line empty state and no fake data.
+- `jira:issueContext` is shown on every issue as a collapsed "Known issue" panel; on an issue
+  that is none of the three variants it shows a one-line empty state and no fake data.
 
 ---
 
@@ -420,7 +434,7 @@ against its schema -> call the use case -> return the envelope.
 | `jira:projectPage` known-issues-by-release (Releases + Setup tabs) | `resolver` |
 | `jira:entityProperty` knownIssue, holdingUp | JQL aliases (cache only) |
 | `trigger` `avi:jira:created:issue`, `avi:jira:updated:issue`, `avi:jira:released:version` (`ignoreSelf: true`) | `triggers` |
-| `scheduledTrigger` reconcile, `interval: fiveMinute` | `scheduled` |
+| `scheduledTrigger` reconcile, `interval: fiveMinute` | `reconcile` |
 
 Layer 2: `rovo:agent` with two GET `action` modules (`agent-known-issues-fn`,
 `agent-before-touch-fn`), and `graph:connector` known-issues-connector (`graph-connection-fn`,
@@ -440,8 +454,7 @@ bounded batches and leaves the rest to `reconcile`.
 | `write:jira-work` | `getCardForIssue` and triggers (cache), `onIssueCreated` (link, `knownIssueRef`), `decide` (comment, fix version), `setUpExampleProject` / `cleanUpExample` (create and delete example issues) | entity properties, issue links, comments, fix version edits |
 | `storage:app` | every use case that touches cards, policy, intents, markers | Forge KVS |
 | `manage:jira-project` | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project's versions and components |
-| `write:project:jira` (granular) | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project. Checked on a live site: project creation needs this (or the broader `manage:jira-configuration`) plus the Jira admin global permission |
-
+| `write:project:jira`, `read:project:jira` (granular) | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project. Checked on a live site: project creation needs both (or the broader `manage:jira-configuration`) plus the Jira admin global permission |
 | `read:object:jira`, `write:object:jira`, `delete:object:jira` | `publishCards`, `removeCards` (layer 2) | Teamwork Graph connector: write and delete card documents; all three are listed by the module doc. Adding them made the deploy a major version that an admin must agree to |
 
 Not requested: `read:jira-user` (owners render through UI Kit `User`), `manage:jira-configuration`,
@@ -475,7 +488,7 @@ Write rules on top of scopes:
 Where the code differs from the target above, and why:
 
 - **Frontend imports.** `src/frontend/` may import `src/domain/constants.js` and `src/domain/text/`
-  (pure string rules: SPEC 2.5/2.6 lines, previews, release rows). The server returns structured
+  (pure string rules: card lines, previews, release rows). The server returns structured
   view models only; wording and the viewer's time zone are applied in the browser. Text that names
   a person is returned as parts (`string | {user: accountId}`); the UI renders users with UI Kit
   `User` and decision comments render them as ADF mentions, so no user-read scope is needed.
@@ -490,17 +503,22 @@ Where the code differs from the target above, and why:
   compared, never used as input to `evaluate`.
 - **ExampleGateway port** (asUser) creates and deletes the example project, versions, components
   and issues; its single asApp call is the setup's own fix move (logged as "example setup").
-  Jira assigns the example's issue keys, so they are `PLN-1` ... `PLN-5`, not the SPEC 11.1 numbers.
+  Jira assigns the example's issue keys in creation order, so they are `PLN-1` ... `PLN-5`.
 - **Release window.** `onVersionReleased` stores `{version, at}` per project
   (`releases-recent:<projectId>`); the detector and the grouping rule read it.
 - **Scheduled reconcile** runs every five minutes (`fiveMinute` is in the manifest schema).
 
-Still to check on a live site (each has a fallback in SPEC):
-- the `updated:issue` changelog item names (`fieldId: "fixVersions"` / `"status"`; the mapper also
-  accepts `field`), the `released:version` payload field names, and `ignoreSelf`;
-- the company-managed project template key used by "Set up example project", and whether
-  project creation needs a scope beyond `manage:jira-project`;
-- `knownIssueState` / `holdingUpCount` JQL aliases end to end;
-- same-view refresh of the issue context after a transition: whether `JIRA_ISSUE_CHANGED`
-  reaches the UI Kit `jira:issueContext` panel for a transition and a fix version edit, and
-  whether the focus fallback fires inside the panel frame ("Check now" stays as the manual path).
+Settled on a live development site (2026-11-15, Spanish UI):
+- the `updated:issue` changelog items, the `released:version` payload and `ignoreSelf`: the
+  triggers ran for all five judge steps;
+- the company-managed project template used by "Set up example project", and the scopes project
+  creation needs: `write:project:jira` + `read:project:jira` and a Jira admin;
+- the `knownIssueState` / `holdingUpCount` JQL aliases end to end
+  (`knownIssueState = "needs-decision"` returned 3 in step 4);
+- same-view refresh: Jira did not deliver `JIRA_ISSUE_CHANGED` to the UI Kit `jira:issueContext`
+  panel, so after a change in the same view the person presses "Check now" (or reopens the issue);
+- the Rovo actions (`accountId` read from `payload.context`) and the Teamwork Graph connector
+  (4 documents taken).
+
+Still open: the install by the distribution link on a clean site, and how long the example setup
+takes there against the resolver time limit (it runs in four calls for that reason).

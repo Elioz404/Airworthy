@@ -1,4 +1,4 @@
-// Incoming-match rule (SPEC 8.4). Keyword similarity never creates a match.
+// Incoming-match rule. Keyword similarity never creates a match.
 import { MATCHED_BY } from "./constants.js";
 
 const issueNumber = (key) => {

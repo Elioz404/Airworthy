@@ -1,5 +1,5 @@
-// Shared parts of `npm run eval`: loading the frozen battery (SPEC 7), the system clock and
-// the effect of each event on the Jira world (SPEC 7.1). Both runners (the naive rule chain and
+// Shared parts of `npm run eval`: loading the frozen battery, the system clock and
+// the effect of each event on the Jira world. Both runners (the naive rule chain and
 // the Airworthy replay) use these, so they see the same world after every step; they differ
 // only in what they do with each delivered event.
 import { readFileSync, readdirSync } from "node:fs";
@@ -31,7 +31,7 @@ function moveFix(issue, { from, to, actor, at }) {
 }
 
 /**
- * Applies one event to `world` ({issues, versions}) as SPEC 7.1 states, mutating it, and returns
+ * Applies one event to `world` ({issues, versions}) as the battery's README states, mutating it, and returns
  * the payload a consumer receives (a transition gains `from`, the status it left). `newIssue`
  * builds the stored shape of a created issue, so each runner keeps the fields it needs.
  * Events that do not change the world (propertyTamper, clockAdvance) return the event as is.
@@ -78,7 +78,7 @@ export function applyEvent(world, event, newIssue = (x) => x) {
 
 /**
  * Walks a case step by step. For each step yields {index, step, payload, duplicate, now}:
- * the world has already been changed (unless the eventId was seen before, SPEC 7.1: a repeated
+ * the world has already been changed (unless the eventId was seen before: a repeated
  * eventId leaves the world alone; the same payload is delivered again) and `now` moved forward.
  */
 export function* deliveries(battery, world, newIssue) {
@@ -95,7 +95,7 @@ export function* deliveries(battery, world, newIssue) {
   }
 }
 
-/** The step fields a runner can be compared on (SPEC 7.2, plus `holdingUpOwners` from the README). */
+/** The step fields a runner can be compared on (the expected fields, plus `holdingUpOwners` from the README). */
 export const STEP_FIELDS = ["cards", "jqlNeedsDecisionCount", "holdingUp", "holdingUpOwners", "incoming", "auditEntries"];
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

@@ -1,4 +1,4 @@
-// The pure engine (SPEC sections 3-5): evaluate(card, world, now).
+// The pure engine (design notes): evaluate(card, world, now).
 // No I/O, no clock, no randomness, no mutation of inputs, no dependence on the host time zone.
 import { hashOf } from "./hash.js";
 import { parseInstant } from "./instant.js";
@@ -8,7 +8,7 @@ import { REASON_CODES, STATES, SUPPORT_KINDS } from "./constants.js";
 
 export { canonicalJson } from "./canonicalJson.js";
 
-// Values read (SPEC 5 `values`), collected for every card regardless of the final state.
+// Values read (`values`), collected for every card regardless of the final state.
 function collectReadValues(read, defectKey, classified, defectFixVersions) {
   const issues = Object.create(null);
   const versions = Object.create(null);
@@ -33,7 +33,7 @@ function collectReadValues(read, defectKey, classified, defectFixVersions) {
   return { issues, versions };
 }
 
-// Reasons in support order; unreadable keys de-duplicated at their first position (SPEC 4).
+// Reasons in support order; unreadable keys de-duplicated at their first position.
 function reasonsFor(supports, classified, env) {
   const reasons = [];
   const unreadableSeen = new Set();
@@ -56,7 +56,7 @@ function reasonsFor(supports, classified, env) {
   return { reasons, anyUnreadable };
 }
 
-// Precedence (SPEC 3), first match wins.
+// Precedence, first match wins.
 function resolveState(card, env, reasons, anyUnreadable) {
   if (card?.withdrawn === true) return { state: STATES.WITHDRAWN };
   let fixedIn;
@@ -75,7 +75,7 @@ export function evaluate(card, world, now) {
   if (nowT === null) throw new TypeError("evaluate: `now` must be an ISO-8601 instant with a zone");
 
   const read = makeWorldReader(world);
-  const givenSupports = card?.restsOn; // hashed exactly as given (SPEC 5)
+  const givenSupports = card?.restsOn; // hashed exactly as given
   const supports = Array.isArray(givenSupports) ? givenSupports : [];
   const classified = supports.map(classifySupport);
   const defectKey = typeof card?.defect === "string" ? card.defect : null;

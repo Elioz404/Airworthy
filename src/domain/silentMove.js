@@ -1,4 +1,4 @@
-// Silent-move detector (SPEC 8.1).
+// Silent-move detector.
 import { LIMITS, ORIGINS } from "./constants.js";
 import { msBetween } from "./instant.js";
 
@@ -10,7 +10,7 @@ export function releasedRecently(version, at, recentReleases) {
   return recentReleases.some((r) => r.version === version && withinWindow(r.at, at));
 }
 
-// True when `at` is at most 120 s after `from` (SPEC 8.2 window).
+// True when `at` is at most 120 s after `from` (the grouping window).
 export function withinWindow(from, at) {
   const d = msBetween(from, at);
   return d !== null && d >= 0 && d <= LIMITS.GROUP_WINDOW_MS;

@@ -26,5 +26,7 @@ export function makePermissions({ http }) {
         "ADMINISTER_PROJECTS",
         "ADMINISTER",
       ),
+    /** The "Administer Jira" global permission, which Jira asks for to create a project. */
+    isJiraAdmin: () => has(route`/rest/api/3/mypermissions?permissions=ADMINISTER`, "ADMINISTER"),
   };
 }

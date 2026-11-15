@@ -2,8 +2,8 @@
 
 modules:
   # The card on any issue: the defect, an incoming matched bug, or an issue cards rest on
-  # (SPEC 2.1-2.3). Computed when it opens and when the issue changes in the same view
-  # (JIRA_ISSUE_CHANGED, focus fallback); "Check now" recomputes.
+  # (design notes). Computed when it opens; "Check now" recomputes. It listens for
+  # JIRA_ISSUE_CHANGED, which Jira did not deliver to this UI Kit panel on a live site.
   jira:issueContext:
     - key: known-issue-context
       resource: card
@@ -13,7 +13,7 @@ modules:
       title: Known issue
       label: Known issue
 
-  # Opens in a modal from the issue "..." menu (SPEC 8.5).
+  # Opens in a modal from the issue "..." menu.
   jira:issueAction:
     - key: ship-as-known-issue
       resource: ship
@@ -23,7 +23,7 @@ modules:
       title: Ship as a known issue
       viewportSize: medium
 
-  # Release list + Setup tab (SPEC 2.4, 11.2).
+  # Release list + Setup tab.
   jira:projectPage:
     - key: known-issues-by-release
       resource: releases
@@ -32,7 +32,7 @@ modules:
         function: resolver
       title: Known issues by release
 
-  # JQL aliases over the cached issue properties (SPEC 10.2). One module per property key.
+  # JQL aliases over the cached issue properties. One module per property key.
   jira:entityProperty:
     - key: known-issue-property
       entityType: issue
@@ -52,7 +52,7 @@ modules:
           type: number
           searchAlias: holdingUpCount
 
-  # Triggers only persist and propagate (SPEC 10.1); app-originated events are ignored.
+  # Triggers only persist and propagate; app-originated events are ignored.
   trigger:
     - key: on-issue-created
       function: on-issue-created-fn
@@ -73,7 +73,7 @@ modules:
       filter:
         ignoreSelf: true
 
-  # Reconcile caches, past-due states with no human event, index repair (SPEC 10.3).
+  # Reconcile caches, past-due states with no human event, index repair.
   scheduledTrigger:
     - key: reconcile-schedule
       function: reconcile-fn
@@ -145,7 +145,8 @@ modules:
     - key: known-issues-connector
       name: Airworthy known issues
       icons:
-        # VERIFY: the module doc shows https URLs only; a resource path is not documented for it.
+        # Not documented: the module doc shows https URLs only. This resource path passes forge lint,
+        # and the connector installed and connected with it on a live site (2026-11-15).
         light: resource:graph-icons;icon-light.svg
         dark: resource:graph-icons;icon-dark.svg
       objectTypes:

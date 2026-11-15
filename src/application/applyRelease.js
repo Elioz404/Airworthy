@@ -1,4 +1,4 @@
-// "Also in V" on release (SPEC 8.3): every open card whose defect is not done gains the released
+// "Also in V" on release: every open card whose defect is not done gains the released
 // version. Runs in bounded chunks with one world read per chunk; the trigger stops inside its
 // time budget and leaves the offset for the scheduled reconcile. Re-running is safe: a card that
 // already lists the version is left alone.

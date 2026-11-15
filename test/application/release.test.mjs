@@ -1,4 +1,4 @@
-// listByRelease (SPEC 2.4), onVersionReleased (SPEC 8.3) and the scheduled reconcile (SPEC 7.3 #7).
+// listByRelease, onVersionReleased and the scheduled reconcile (design notes).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, card, ctxFor, projectCtx, PROJECT } from "../support/world.mjs";

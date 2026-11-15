@@ -1,4 +1,4 @@
-// Builders for the "Planner Web" world used across application tests (SPEC 11.1).
+// Builders for the "Planner Web" world used across application tests (design notes).
 import { makeUseCases } from "../../src/application/index.js";
 import { makeCardRepository } from "../../src/adapters/kvs/cardRepository.js";
 import { makeSettings } from "../../src/adapters/kvs/settings.js";

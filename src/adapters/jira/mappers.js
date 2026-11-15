@@ -1,4 +1,4 @@
-// Jira REST payloads -> world shape (SPEC 4, 6). Status items are matched by field id, never by
+// Jira REST payloads -> world shape. Status items are matched by field id, never by
 // localized display names; every item other than status and fix version is dropped.
 import { BUG_TYPE, DONE_STATUS_NAME } from "../../domain/constants.js";
 
@@ -16,7 +16,8 @@ export const ISSUE_FIELDS = Object.freeze([
   // card on such an issue, or resting on one, is never written to the Teamwork Graph.
   // https://support.atlassian.com/jira-cloud-administration/docs/configure-issue-security-schemes/
   // https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-security-level/
-  // VERIFY on a live site: the system field id is "security" and it is null when no level is set.
+  // Read as the system field "security", null when no level is set (the REST field list; not yet
+  // seen with a level set on a live site).
   "security",
 ]);
 
@@ -103,7 +104,7 @@ function statusLabel(id, name, doneIds) {
 }
 
 // One history -> changelog entries. The remove/add items of one history merge into fixVersion
-// moves: removals and additions paired in item order, unpaired ones get a null side (SPEC 4).
+// moves: removals and additions paired in item order, unpaired ones get a null side.
 export function mapHistory(history, doneStatusIds) {
   const actor = history?.author?.accountId ?? null;
   const at = normalizeInstant(history?.created);

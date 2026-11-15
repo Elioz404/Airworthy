@@ -11,7 +11,7 @@ const PLANNER_CARDS = () => [
   card("PLN-215"),
 ];
 
-test("card on the defect: HOLDING with the SPEC 2.1 lines, cache written once", async () => {
+test("card on the defect: HOLDING with the frozen card lines, cache written once", async () => {
   const { uc, jira } = await setup({ cards: PLANNER_CARDS() });
   const vm = await uc.getCardForIssue({}, ctxFor("PLN-212"));
   assert.equal(vm.kind, "defect");

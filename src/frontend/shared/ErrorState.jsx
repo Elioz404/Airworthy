@@ -1,4 +1,4 @@
-// Error codes -> user text. Red is reserved for errors (SPEC 2).
+// Error codes -> user text. Red is reserved for errors.
 import React from "react";
 import { Button, SectionMessage, Text } from "@forge/react";
 import { POLICY_BLOCKED_TEXT } from "../../domain/text/actionLines.js";

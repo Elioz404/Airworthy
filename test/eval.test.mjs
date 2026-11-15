@@ -1,4 +1,4 @@
-// `npm run eval` (SPEC 7): Airworthy matches every step of the seven battery cases, and the
+// `npm run eval` (design notes): Airworthy matches every step of the seven battery cases, and the
 // naive rule chain's per-case outcomes (full and states only) stay what they were when measured.
 import { test } from "node:test";
 import assert from "node:assert/strict";

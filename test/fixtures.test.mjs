@@ -1,4 +1,4 @@
-// Structural validation of the frozen fixtures (SPEC sections 6 and 7).
+// Structural validation of the frozen fixtures (the scenario and battery formats).
 // No engine is involved: this only checks that every file parses and carries the
 // required top-level fields with the right shapes.
 import { test } from "node:test";

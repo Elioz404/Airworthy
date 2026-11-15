@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// `npm run eval` (SPEC 7): runs the seven battery cases against the naive rule chain
+// `npm run eval`: runs the seven battery cases against the naive rule chain
 // (scripts/eval/naiveRules.mjs, the pre-registered baseline of
 // test/fixtures/battery/naive-rules.md) and against the Airworthy application replayed on
 // in-memory fakes (scripts/eval/airworthyReplay.mjs). A case counts only when every step
 // matches its expectations.
 //
 // Two scores are printed side by side:
-// - full: every field a step expects (SPEC 7.2 plus holdingUpOwners);
+// - full: every field a step expects (plus holdingUpOwners);
 // - states only: card states and jqlNeedsDecisionCount only. Part of the chain's full-score
 //   misses are on things naive-rules.md defines it never to have (no rule writes holdingUp,
 //   lists owners, matches an incoming bug, groups the audit log or creates a card); the second
@@ -22,7 +22,7 @@
 //   node scripts/eval.mjs --fixed-out-of-scope # R1/R2 leave bugs already fixed alone (the
 //                                              # other reading of naive-rules.md, see naiveRules.mjs)
 //
-// By default the replay runs the scheduled reconcile after every step (SPEC 7.1). In production
+// By default the replay runs the scheduled reconcile after every step. In production
 // it is a scheduled trigger every five minutes (manifest.yml, reconcile-schedule), so a value
 // edited by REST stays wrong for up to that interval; `--reconcile clock` measures that variant.
 // Exits 1 if Airworthy misses any case in the default run.
@@ -121,7 +121,7 @@ export function formatReport(results, { stateOnly = false, reconcile = "every-st
     "not the best a team could build by hand. A score says how that chain does, nothing more.",
     reconcile === "clock"
       ? "Airworthy's reconcile ran on clockAdvance only, not after every step."
-      : "Airworthy's scheduled reconcile ran after every step (SPEC 7.1); in production it runs every five minutes.",
+      : "Airworthy's scheduled reconcile ran after every step; in production it runs every five minutes.",
     ...(fixedInScope ? [] : ["Rule chain variant: R1/R2 leave bugs already fixed alone."]),
     "",
   );

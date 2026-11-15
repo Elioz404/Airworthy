@@ -1,4 +1,4 @@
-// proposeTerms / shipAsKnownIssue (SPEC 8.5): proposals, policy, permissions, terms checks.
+// proposeTerms / shipAsKnownIssue (design notes): proposals, policy, permissions, terms checks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, card, ctxFor, terms } from "../support/world.mjs";

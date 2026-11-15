@@ -1,4 +1,4 @@
-// Instants (SPEC conventions: times are ISO-8601 UTC in data).
+// Instants (times are ISO-8601 UTC in data).
 // Only strict ISO-8601 date-times with an explicit zone ("Z" or "+HH:MM" / "-HH:MM") are
 // instants. A zoneless or non-ISO string is never read in local time and never goes through
 // Date.parse's heuristic fallback. Fractional seconds keep their full precision.
@@ -59,7 +59,7 @@ export function msBetween(a, b) {
 
 const isoAt = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 
-// The due instant for a calendar day: 17:00 UTC (SPEC 8.5). Accepts "YYYY-MM-DD".
+// The due instant for a calendar day: 17:00 UTC. Accepts "YYYY-MM-DD".
 export function dueOnDate(day) {
   const m = DATE_RE.exec(typeof day === "string" ? day : "");
   if (!m) return null;

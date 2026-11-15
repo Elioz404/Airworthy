@@ -23,9 +23,10 @@ and, when someone decides, a comment. These live in Jira like any other issue da
 ### Teamwork Graph (optional, off by default)
 
 The app can also write each known issue to your organization's Teamwork Graph, inside
-Atlassian, so it can be found in Search and Rovo. Two steps are needed: an organization admin
-connects the connector (Atlassian Administration → Connected apps), and a project admin turns
-writing on for that project in the app's Setup tab. Until both happen, nothing is written.
+Atlassian, as one document per known issue, so it can be found in Search and Rovo. Two steps are
+needed: an organization admin connects the connector (Atlassian Administration → Connected apps),
+and a project admin turns writing on for that project in the app's Setup tab. It is opt-in per
+project: until both happen for a project, nothing of that project is written.
 
 **Everyone in your organization can find these documents**, including people who can't open the
 project in Jira (for example people who only use Confluence). The connector can't limit a
@@ -45,14 +46,25 @@ document to the people who can see the Jira issue. So:
 
 Removing the connection removes all documents.
 
-Airworthy does not store names, email addresses, avatars, issue descriptions or comment text.
-Display names are read from Jira when a card is shown and are not kept.
+Airworthy does not read or store names, email addresses, avatars, issue descriptions or comment
+text. The app has no scope to read user profiles: a card passes an account ID to Jira's own user
+component, and Jira shows the person's name in your browser.
 
 ## What the app does not do
 
 - No data leaves Atlassian: no external calls, analytics or tracking.
-- No AI model or third-party service processes your data.
+- No third-party service processes your data. The app itself runs no AI model.
 - Nothing is sold or shared.
+
+## Rovo agent (optional)
+
+On sites where Atlassian Rovo is on, people can ask the Airworthy agent about known issues. The
+agent's actions read Jira as the person asking and return a short answer: issue keys and summaries, versions, states,
+dates, what a known issue rests on, what to tell customers, and the owner as "you", an example
+label or a pointer to the card (never a name or account ID). When someone
+uses the agent, Rovo, Atlassian's own AI service, processes that answer to write its reply, under
+Atlassian's terms for Rovo. The actions write nothing. If nobody uses the agent, nothing is sent to
+Rovo.
 
 ## Access
 
@@ -65,8 +77,11 @@ version is released) run as the app and only touch issues that already have a kn
 Data stays in your site's Forge storage while the app is installed. After the app is
 uninstalled, Atlassian handles the app's Forge storage for your site under the Forge platform's
 own data retention terms. The entity properties,
-links and comments written to Jira issues stay in Jira until you remove them; "Clean up
-example" removes everything the example project created.
+links and comments written to Jira issues stay in Jira until you remove them. "Clean up
+example" permanently deletes the example project with everything in it, including issues people
+added to it, and what the app keeps for it, Teamwork Graph documents included. Uninstalling the
+app without cleaning up first leaves the example project in Jira. Removing the Teamwork Graph
+connection removes all documents.
 
 ## Contact
 

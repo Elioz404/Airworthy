@@ -1,5 +1,5 @@
-// Proposed terms for "Ship as a known issue" and "Own it" (SPEC 8.5), and the "Keep, with
-// new terms" prefill (SPEC 9). Deterministic: `now` is an argument.
+// Proposed terms for "Ship as a known issue" and "Own it", and the "Keep, with
+// new terms" prefill. Deterministic: `now` is an argument.
 import { dueAfterDays, dueOnDate, shiftDays } from "./instant.js";
 import { LIMITS, SUPPORT_KINDS } from "./constants.js";
 
@@ -42,7 +42,7 @@ export function proposeTerms(defect, versions, now) {
   return { restsOn: restsOn.slice(0, LIMITS.MAX_SUPPORTS), releases: release ? [release.name] : [] };
 }
 
-// SPEC 9 prefill: each fixIn -> the defect's current earliest unreleased fix version (kept when
+// "Keep, with new terms" prefill: each fixIn -> the defect's current earliest unreleased fix version (kept when
 // there is none), each due moved +42 days, done supports kept.
 export function prefillKeepTerms(restsOn, defectFixVersions, versions) {
   const fix = earliestUnreleased(defectFixVersions, versions);

@@ -1,10 +1,14 @@
-// The example project "Planner Web" (SPEC 11.1). Data only, read by setUpExampleProject alone.
+// The example project "Planner Web" (design notes). Data only, read by the example setup and clean up.
 // Fictional company and people; owners are display labels, not Atlassian accounts.
 import { LIMITS } from "../../domain/constants.js";
 
 export const EXAMPLE_LABEL = "airworthy-example";
 
 export const EXAMPLE_PROJECT = Object.freeze({ key: "PLN", name: "Planner Web" });
+
+// Keys tried in order for the example project: a key Jira still holds (a project in the trash,
+// or a renamed project) moves the example to the next one.
+export const EXAMPLE_KEY_CANDIDATES = Object.freeze([EXAMPLE_PROJECT.key, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => EXAMPLE_PROJECT.key + n)]);
 
 export const EXAMPLE_COMPONENTS = Object.freeze(["Google sync", "Outlook sync", "Recurring events", "Notifications"]);
 

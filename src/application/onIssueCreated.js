@@ -1,4 +1,4 @@
-// Incoming-match rule on a new bug (SPEC 8.4). asApp: the trigger has no viewer.
+// Incoming-match rule on a new bug (design notes). asApp: the trigger has no viewer.
 // The new bug is read once without its changelog; candidates are narrowed on stored card data
 // and evaluated in bounded chunks, best candidates first, so a bulk import of bugs never makes
 // one full-project evaluation per bug.
@@ -22,27 +22,37 @@ async function firstMatch(ports, bug, candidates, now, outOfTime) {
   return null;
 }
 
-export function makeOnIssueCreated(ports) {
+/**
+ * Matches the bug `key` to the first open card it belongs to and links it (property, and a link
+ * unless the match came from one). Shared by the create trigger and by the first update that
+ * gives a bug the component or affects version it was created without.
+ * @returns {Promise<string|null>} the matched card id
+ */
+export async function matchIncomingBug(ports, key) {
   const { appReader, repo, writer, clock, logger } = ports;
+  const outOfTime = startBudget(clock);
+  const now = clock.now();
+  const { issues } = await appReader.readWorld({ issueKeys: [key], withChangelog: false });
+  const found = issues[key];
+  if (!found || !found.isBug) return null;
+  const bug = { key, ...found };
+
+  const candidates = incomingCandidates(bug, await repo.listProjectCards(found.projectId));
+  const match = candidates.length ? await firstMatch(ports, bug, candidates, now, outOfTime) : null;
+  if (!match) return null;
+
+  const card = candidates.find((c) => c.id === match.cardId);
+  await repo.saveMatch({ cardId: card.id, incomingKey: key, matchedBy: match.matchedBy, at: now });
+  await writer.setIssueProperty(key, PROPERTY_KEYS.KNOWN_ISSUE_REF, { cardId: card.id, defect: card.defect });
+  if (match.matchedBy !== MATCHED_BY.LINK) await writer.addLink(key, card.defect);
+  logger.info("incoming.matched", { cardId: card.id, reason: match.matchedBy });
+  return card.id;
+}
+
+export function makeOnIssueCreated(ports) {
   return async function onIssueCreated(event) {
     if (event.selfGenerated) return { matched: null };
-    if (await repo.getMatch(event.key)) return { matched: null };
-    const outOfTime = startBudget(clock);
-    const now = clock.now();
-    const { issues } = await appReader.readWorld({ issueKeys: [event.key], withChangelog: false });
-    const found = issues[event.key];
-    if (!found || !found.isBug) return { matched: null };
-    const bug = { key: event.key, ...found };
-
-    const candidates = incomingCandidates(bug, await repo.listProjectCards(found.projectId));
-    const match = candidates.length ? await firstMatch(ports, bug, candidates, now, outOfTime) : null;
-    if (!match) return { matched: null };
-
-    const card = candidates.find((c) => c.id === match.cardId);
-    await repo.saveMatch({ cardId: card.id, incomingKey: event.key, matchedBy: match.matchedBy, at: now });
-    await writer.setIssueProperty(event.key, PROPERTY_KEYS.KNOWN_ISSUE_REF, { cardId: card.id, defect: card.defect });
-    if (match.matchedBy !== MATCHED_BY.LINK) await writer.addLink(event.key, card.defect);
-    logger.info("incoming.matched", { cardId: card.id, reason: match.matchedBy });
-    return { matched: card.id };
+    if (await ports.repo.getMatch(event.key)) return { matched: null };
+    return { matched: await matchIncomingBug(ports, event.key) };
   };
 }

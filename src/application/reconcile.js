@@ -1,4 +1,4 @@
-// Scheduled reconcile (SPEC 10.1, 10.3): finish releases a trigger could not, rewrite stale or
+// Scheduled reconcile: finish releases a trigger could not, rewrite stale or
 // edited caches, surface past-due states with no human event, repair indexes from cards, and
 // once a day prune old idempotency markers and move rows; send again failed graph deletes. Work
 // runs in chunks; the time budget is checked before each one and the position {project, card} is

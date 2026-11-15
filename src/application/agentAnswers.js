@@ -1,4 +1,4 @@
-// Read-only answers for the Rovo agent actions (SPEC Layer 2): `get_known_issues` and
+// Read-only answers for the Rovo agent actions (layer 2): `get_known_issues` and
 // `before_you_touch`. Same read path as the card and the release list (repository lookups, one
 // asUser world, `evaluate` per card), and nothing is written: no cache rewrite, no KVS write.
 //
@@ -150,7 +150,7 @@ export function makeBeforeYouTouch(ports) {
     const seen = visibleTo(evaluated, world);
     const onKeyIds = new Set(onKey.map((c) => c.id));
     const resters = seen.filter((e) => onKeyIds.has(e.card.id));
-    // The same open cards and counts the "Holding up" card shows on that issue (SPEC 2.2).
+    // The same open cards and counts the "Holding up" card shows on that issue.
     const support = supportView({ key, evaluated: resters, world, now: time.real });
     const holding = resters.filter((e) => !isClosed(e.result.state)).sort(byAttention);
     const itself = own ? seen.find((e) => e.card.id === own.id) : null;

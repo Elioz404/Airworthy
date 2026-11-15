@@ -1,4 +1,4 @@
-// "Ship as a known issue" (SPEC 8.5): an explicit card on an open bug, owned by the person who
+// "Ship as a known issue": an explicit card on an open bug, owned by the person who
 // ships it. Policy, permission and terms are checked here, not only in the UI.
 import { ORIGINS } from "../domain/index.js";
 import { AppError, ERROR_CODES } from "./errors.js";

@@ -66,6 +66,7 @@
  * @typedef {object} Permissions  asUser
  * @property {(issueKey:string) => Promise<boolean>} canEditIssue
  * @property {(projectId:string) => Promise<boolean>} canAdministerProject
+ * @property {() => Promise<boolean>} isJiraAdmin  the "Administer Jira" global permission
  */
 
 /**
@@ -95,6 +96,8 @@
  * @property {(projectId:string) => Promise<Move[]>} listMoves  oldest first; grouped on read
  * @property {(projectId:string, keep:number) => Promise<number>} pruneMoves  keeps the newest `keep`
  * @property {(projectId:string) => Promise<number>} clearMoves
+ * @property {(projectId:string, cards:Card[]) => Promise<number>} purgeProject  deletes every key kept for
+ *   the project and these cards (event markers are left to the daily prune)
  * @property {(projectId:string) => Promise<{version, at}[]>} getRecentReleases
  * @property {(projectId:string, list:{version, at}[]) => Promise<void>} saveRecentReleases
  * @property {() => Promise<PendingRelease[]>} listPendingReleases
@@ -119,6 +122,7 @@
  * @property {(projectId:string, publish:boolean, by:string, at:string) => Promise<void>} saveGraphPublishing  false deletes
  * @property {(projectKey:string) => Promise<object|null>} getExample  example-project manifest
  * @property {(projectKey:string, manifest:object|null) => Promise<void>} saveExample  null deletes
+ * @property {(projectId:string) => Promise<void>} clearProject  deletes the project's policy, clock and graph choice
  * @property {() => Promise<{project:number, card:number}|null>} getCursor  reconcile position
  * @property {(cursor:{project:number, card:number}|null) => Promise<void>} saveCursor
  * @property {() => Promise<string|null>} getLastPrune  instant of the last daily prune
@@ -127,8 +131,14 @@
 
 /**
  * @typedef {object} ExampleGateway  asUser unless noted; Jira enforces admin rights
- * @property {(key:string) => Promise<boolean>} isProjectKeyTaken  asApp, so hidden projects count
+ * @property {(key:string) => Promise<boolean>} isProjectKeyTaken  asApp: true when Jira would refuse the key
+ *   for a new project (hidden, trashed and renamed projects count)
+ * @property {(key:string) => Promise<{id, key, name, leadAccountId}|null>} findProject  asApp
  * @property {(p:{key, name, leadAccountId}) => Promise<{id:string, key:string}>} createProject
+ * @property {(projectKey:string) => Promise<{id:string, name:string}[]>} listComponents  asApp
+ * @property {(projectId:string) => Promise<{id:string, name:string}[]>} listVersions  asApp
+ * @property {(projectId:string, label:string) => Promise<{id:string, key:string, summary:string}[]>} findLabelledIssues
+ *   asApp, JQL search: the project's issues with that label
  * @property {(projectId, name) => Promise<{id:string}>} createVersion
  * @property {(versionId, releaseDate) => Promise<void>} releaseVersion
  * @property {(projectKey, name) => Promise<{id:string}>} createComponent

@@ -4,6 +4,8 @@ import { itemText, normalizeInstant } from "./mappers.js";
 
 const isFixItem = (i) => i?.fieldId === "fixVersions" || i?.field === "Fix Version";
 const isStatusItem = (i) => i?.fieldId === "status" || i?.field === "status";
+// Component and affects version: the fields the incoming-match rule reads.
+const isMatchFieldItem = (i) => ["components", "versions"].includes(i?.fieldId) || ["Component", "Version"].includes(i?.field);
 
 /** avi:jira:updated:issue */
 export function mapIssueUpdated(event, fallbackAt) {
@@ -19,6 +21,7 @@ export function mapIssueUpdated(event, fallbackAt) {
     at: normalizeInstant(fields.updated) ?? fallbackAt,
     selfGenerated: event?.selfGenerated === true,
     statusChanged: items.some(isStatusItem),
+    matchFieldsChanged: items.some(isMatchFieldItem),
     removedFixVersions: fixItems.map((i) => itemText(i, "fromString")).filter(Boolean),
     // name -> version id, so the detector can read just the removed versions
     removedVersionIds: Object.fromEntries(fixItems.filter((i) => itemText(i, "fromString") && i.from).map((i) => [itemText(i, "fromString"), String(i.from)])),

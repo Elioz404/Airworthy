@@ -64,6 +64,7 @@ export function makeFakeJira({ issues = {}, versions = {}, projectVersions = {},
   const permissions = {
     canEditIssue: async (key) => !denied.has(key),
     canAdministerProject: async (projectId) => !denied.has(`project:${projectId}`),
+    isJiraAdmin: async () => !denied.has("jira-admin"),
   };
 
   return { state, writes, calls, reader, writer, permissions, deny: (k) => denied.add(k) };

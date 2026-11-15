@@ -1,4 +1,4 @@
-// The move log (SPEC 8.2) is grouped when it is read. The store keeps one row per move, so
+// The move log is grouped when it is read. The store keeps one row per move, so
 // concurrent events (a release moving many issues at once) never overwrite each other.
 import { groupMove } from "../domain/index.js";
 

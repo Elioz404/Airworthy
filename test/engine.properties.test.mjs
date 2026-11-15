@@ -1,4 +1,4 @@
-// Property tests for evaluate() (SPEC 5), with fast-check.
+// Property tests for evaluate() (design notes), with fast-check.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
@@ -61,7 +61,7 @@ const input = fc.record({ card, world, now: iso });
 const clone = (v) => structuredClone(v);
 const RUNS = { numRuns: 500 };
 
-// Can reason r have come from support s (SPEC 4)?
+// Can reason r have come from support s (the engine rules)?
 function fromSupport(r, s, defectKey) {
   switch (r.code) {
     case "left-done":
@@ -79,7 +79,7 @@ function fromSupport(r, s, defectKey) {
   }
 }
 
-// Independent oracle: SPEC 3-4 written out directly (inputs here are always canonical ISO UTC).
+// Independent oracle: the state and reason rules written out directly (inputs here are always canonical ISO UTC).
 function oracle(card, world, now) {
   const unr = new Set(world.unreadable);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -150,7 +150,7 @@ const deepFreeze = (v) => {
   return v;
 };
 
-test("oracle: state, reasons and fixedIn equal an independent reading of SPEC 3-4", () => {
+test("oracle: state, reasons and fixedIn equal an independent reading of the state and reason rules", () => {
   fc.assert(
     fc.property(input, ({ card, world, now }) => {
       const got = evaluate(card, world, now);
@@ -435,7 +435,7 @@ test("hash changes when a read value changes", () => {
   );
 });
 
-test("canonicalJson orders by UTF-16 code units and matches the SPEC reference", () => {
+test("canonicalJson orders by UTF-16 code units and matches the reference canonical form", () => {
   const ref = (v) =>
     Array.isArray(v)
       ? "[" + v.map(ref).join(",") + "]"

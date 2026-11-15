@@ -1,4 +1,4 @@
-// "Own it" on a NO_OWNER card (SPEC 9): tick the proposed terms, preview, confirm.
+// "Own it" on a NO_OWNER card: tick the proposed terms, preview, confirm.
 import React, { useState } from "react";
 import { Button, Spinner, Stack } from "@forge/react";
 import { call } from "../shared/useResolver.js";

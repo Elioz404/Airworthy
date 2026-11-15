@@ -1,10 +1,10 @@
-// Preview, comment, release-list and move-log lines (SPEC 2.4, 8.2, 9, 11.2).
+// Preview, comment, release-list and move-log lines.
 import { ACTIONS, ATTENTION_ORDER, COUNT_KEYS, STATES } from "../constants.js";
 import { COMMENT_KINDS } from "../decisions.js";
 import { breakdownFragments, hhmm, knownIssues, personPart } from "./format.js";
 import { restsOnText } from "./cardLines.js";
 
-// "Will change: ..." (SPEC 9).
+// "Will change: ...".
 export function previewParts(preview, tz) {
   const D = preview.key;
   switch (preview.action) {
@@ -35,7 +35,7 @@ export const bringForwardDisabledText = (version) => `${version} is already rele
 export const POLICY_BLOCKED_TEXT = "Can't be shipped as a known issue under your policy.";
 export const RECOMPUTED_TEXT = "Recomputed: the stored state didn't match";
 
-// Release list rows (SPEC 2.4).
+// Release list rows.
 // `row` = {version, released, open, counts, closed: {fixed: [{version, count}], withdrawn: n}}.
 export function releaseRowText(row) {
   const allHolding = row.counts[COUNT_KEYS[STATES.HOLDING]] === row.open && row.open > 0;
@@ -51,21 +51,39 @@ export function releaseRowText(row) {
 export const releaseFooterText = (iso, tz) => `as of ${hhmm(iso, tz)} · computed when you open it`;
 export const releaseListPartialText = (shown, total) => `Counting the ${shown} newest of ${knownIssues(total)}`;
 
-// Move log (SPEC 8.2): "30 moved out of 4.3 by Sam at 14:02 · no owner yet".
+// Move log: "30 moved out of 4.3 by Sam at 14:02 · no owner yet".
 export function moveLogParts(entry, tz) {
   const tail = entry.noOwnerCount > 0 ? " · no owner yet" : "";
   return [`${entry.keys.length} moved out of ${entry.version} by `, personPart(entry.actor), ` at ${hhmm(entry.firstAt, tz)}${tail}`];
 }
 
-// Example setup (SPEC 11.2).
+// Example setup.
 export function setupPreviewText(counts) {
   return `Will create: ${counts.projects} project, ${counts.versions} versions, ${counts.issues} issues`;
 }
-export const exampleKeyTakenText = (key) =>
-  `A project with key ${key} already exists on this site. Rename or remove it, then set up the example again.`;
+// What each setup phase creates, by the phase name the setup returns.
+const SETUP_PHASE_TEXT = Object.freeze({
+  project: "the project, versions and components",
+  issues: "the issues",
+  workflow: "statuses, links and releases",
+  cards: "the known issues",
+});
+/** `step` phases of `steps` are done; `phase` is the one running now. */
+export const setupProgressText = (step, steps, phase) =>
+  `Setting up the example, step ${step + 1} of ${steps}: ${SETUP_PHASE_TEXT[phase] ?? "next items"}`;
+export const setupCreatedText = (name, key) => `Created ${name} (${key}). Open it: Apps > Known issues by release`;
+export const SETUP_NOT_ADMIN_TEXT =
+  "Setting up the example needs a Jira admin: it creates a project as you, and Jira asks for the Administer Jira permission.";
+export const SETUP_UNFINISHED_TEXT =
+  "The example setup stopped before it finished. Continue it, or clean up what it created so far.";
+/** Every candidate key is held by a project on the site (`keys`: in the order they are tried). */
+export const exampleKeyTakenText = (keys) =>
+  `Keys ${keys[0]} to ${keys[keys.length - 1]} are all used on this site. Renaming a project doesn't free its key: delete one of those projects, then delete it permanently from the trash, and set up the example again.`;
+export const cleanupConfirmText = (key) =>
+  `This permanently deletes the ${key} project and everything in it, including issues you added, and removes what Airworthy keeps for it: its known issues with their Teamwork Graph documents, decisions, policy and clock. It can't be undone.`;
 export const cleanupResultText = (left) => (left === 0 ? "Nothing left behind" : `${left} example items could not be removed`);
 
-// "Advance clock" (SPEC 11): the badge every card and the release list show while a project's
+// "Advance clock": the badge every card and the release list show while a project's
 // clock is moved forward, and the Setup lines around the control.
 const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
 export const simulatedBadgeText = (n) => `SIMULATED +${days(n)}`;

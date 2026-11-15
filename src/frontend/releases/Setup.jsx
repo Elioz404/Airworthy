@@ -1,12 +1,12 @@
-// Setup tab: example project, ship policy, "Advance clock", Teamwork Graph status, "Why the name"
-// (SPEC 8.5, 11).
+// Setup tab: example project, ship policy, "Advance clock", Teamwork Graph status, "Why the name".
 import React, { useState } from "react";
-import { Button, ButtonGroup, Heading, Label, Spinner, Stack, Text, Textfield, useProductContext } from "@forge/react";
+import { Button, ButtonGroup, Heading, Label, Link, Spinner, Stack, Text, Textfield, useProductContext } from "@forge/react";
 import {
   advanceStepText,
   CLOCK_HELP_TEXT,
   clockLimitText,
   clockStatusText,
+  cleanupConfirmText,
   cleanupResultText,
   exampleKeyTakenText,
   FORBIDDEN_PROJECT_TEXT,
@@ -15,36 +15,82 @@ import {
   GRAPH_VISIBILITY_TEXT,
   graphPublishingText,
   graphStatusText,
+  SETUP_NOT_ADMIN_TEXT,
+  SETUP_UNFINISHED_TEXT,
+  setupCreatedText,
   setupPreviewText,
+  setupProgressText,
 } from "../../domain/text/actionLines.js";
 import { call, useResolver } from "../shared/useResolver.js";
 import { ErrorState } from "../shared/ErrorState.jsx";
 import { SimulatedBadge } from "../shared/KnownIssueCard.jsx";
 
 const KEY_TAKEN = "example-key-taken";
-const setupErrorText = (error, example) => (error.reason === KEY_TAKEN ? exampleKeyTakenText(example.key) : undefined);
+const NOT_ADMIN = "not-jira-admin";
+const setupErrorText = (error, example) => {
+  if (error.reason === KEY_TAKEN) return exampleKeyTakenText(example.keyCandidates);
+  if (error.reason === NOT_ADMIN) return SETUP_NOT_ADMIN_TEXT;
+  return undefined;
+};
+// The setup runs in a few phases, one call each; a stray loop never calls more than this.
+const MAX_SETUP_CALLS = 8;
+const FIRST_PHASE = "project";
 
 const splitList = (text) => text.split(",").map((s) => s.trim()).filter(Boolean);
 
 const ExampleProject = ({ example, onChanged }) => {
   const [step, setStep] = useState({ kind: "idle" });
-  const run = async (name, payload, done) => {
-    setStep({ kind: "busy" });
-    const res = await call(name, payload);
-    if (!res.ok) return setStep({ kind: "error", code: res.error.code, text: setupErrorText(res.error, example) });
-    setStep(done(res.data));
+  // Calls the setup until its last phase is done, showing which phase runs. A failed call
+  // leaves the stored progress, so "Continue setup" resumes where it stopped.
+  const setUp = async () => {
+    let progress = example.progress ?? { step: 0, steps: 4, phase: FIRST_PHASE };
+    for (let n = 0; n < MAX_SETUP_CALLS; n++) {
+      setStep({ kind: "busy", text: setupProgressText(progress.step, progress.steps, progress.phase) });
+      const res = await call("setUpExampleProject", { confirm: true });
+      if (!res.ok) {
+        setStep({ kind: "error", code: res.error.code, text: setupErrorText(res.error, example) });
+        return onChanged();
+      }
+      if (res.data.done) {
+        setStep({ kind: "created", name: res.data.projectName, projectKey: res.data.projectKey });
+        return onChanged();
+      }
+      progress = res.data;
+    }
+    setStep({ kind: "idle" });
     onChanged();
   };
-  if (step.kind === "busy") return <Spinner />;
+  const cleanUp = async () => {
+    setStep({ kind: "busy", text: null });
+    const res = await call("cleanUpExample", {});
+    setStep(res.ok ? { kind: "result", text: cleanupResultText(res.data.left) } : { kind: "error", code: res.error.code });
+    onChanged();
+  };
+  if (step.kind === "busy") {
+    return (
+      <Stack space="space.075">
+        <Spinner />
+        {step.text && <Text>{step.text}</Text>}
+      </Stack>
+    );
+  }
+  const unfinished = example.exists && !example.complete;
+  const projectKey = example.projectKey ?? example.key;
   return (
     <Stack space="space.100">
       {step.kind === "error" && <ErrorState code={step.code} text={step.text} />}
       {step.kind === "result" && <Text>{step.text}</Text>}
+      {step.kind === "created" && (
+        <Stack space="space.050">
+          <Text weight="medium">{setupCreatedText(step.name, step.projectKey)}</Text>
+          <Link href={`/browse/${step.projectKey}`}>{`Open ${step.projectKey}`}</Link>
+        </Stack>
+      )}
       {step.kind === "preview" ? (
         <Stack space="space.075">
           <Text weight="medium">{setupPreviewText(example.counts)}</Text>
           <ButtonGroup>
-            <Button appearance="primary" onClick={() => run("setUpExampleProject", { confirm: true }, () => ({ kind: "idle" }))}>
+            <Button appearance="primary" onClick={setUp}>
               Confirm
             </Button>
             <Button appearance="subtle" onClick={() => setStep({ kind: "idle" })}>
@@ -52,8 +98,30 @@ const ExampleProject = ({ example, onChanged }) => {
             </Button>
           </ButtonGroup>
         </Stack>
+      ) : step.kind === "cleanup" ? (
+        <Stack space="space.075">
+          <Text weight="medium">{cleanupConfirmText(projectKey)}</Text>
+          <ButtonGroup>
+            <Button onClick={cleanUp}>
+              Delete permanently
+            </Button>
+            <Button appearance="subtle" onClick={() => setStep({ kind: "idle" })}>
+              Cancel
+            </Button>
+          </ButtonGroup>
+        </Stack>
       ) : example.exists ? (
-        <Button onClick={() => run("cleanUpExample", {}, (d) => ({ kind: "result", text: cleanupResultText(d.left) }))}>Clean up example</Button>
+        <Stack space="space.075">
+          {unfinished && <Text>{SETUP_UNFINISHED_TEXT}</Text>}
+          <ButtonGroup>
+            {unfinished && (
+              <Button appearance="primary" onClick={setUp}>
+                Continue setup
+              </Button>
+            )}
+            <Button onClick={() => setStep({ kind: "cleanup" })}>Clean up example</Button>
+          </ButtonGroup>
+        </Stack>
       ) : (
         <Button appearance="primary" onClick={() => setStep({ kind: "preview" })}>
           Set up example project

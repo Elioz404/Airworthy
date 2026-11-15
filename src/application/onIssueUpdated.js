@@ -1,11 +1,14 @@
-// Issue updated (SPEC 8.1, 10.3): silent-move detection on fix version changes, then
-// re-evaluation of every card affected through the reverse index. Triggers only persist and
-// propagate; viewers always recompute on read.
+// Issue updated (design notes): silent-move detection on fix version changes, the incoming
+// match for a bug that only now gets a component or affects version, then re-evaluation of every
+// card affected through the reverse index. Triggers only persist and propagate; viewers always
+// recompute on read.
 import { detectSilentMove, releasedRecently, LIMITS } from "../domain/index.js";
 import { msBetween } from "../domain/instant.js";
 import { collectAffected, refreshCards } from "./evaluation.js";
+import { matchIncomingBug } from "./onIssueCreated.js";
 
 const DETECTOR_MARK = "detector";
+const INCOMING_MARK = "incoming";
 const covers = (list, wanted) => wanted.every((v) => list.includes(v));
 
 // An app-assisted write ("Bring the fix forward") is not a silent move.
@@ -66,6 +69,17 @@ async function detectMoves(ports, event) {
   await repo.appendMoves(projectId, moves);
 }
 
+// A bug created without a component or affects version (an inline create on a board, say) is
+// matched on the update that adds one, once: a bug already matched, or one that is itself a
+// card's defect, is left alone.
+async function matchLateIncoming(ports, event, now) {
+  const { repo } = ports;
+  if (await repo.getMatch(event.key)) return null;
+  if (await repo.getCardByDefect(event.key)) return null;
+  if (!(await repo.markEvent(event.eventId, INCOMING_MARK, now))) return null;
+  return matchIncomingBug(ports, event.key);
+}
+
 export function makeOnIssueUpdated(ports) {
   const { repo, clock } = ports;
   return async function onIssueUpdated(event) {
@@ -76,12 +90,13 @@ export function makeOnIssueUpdated(ports) {
     if (moved && (await repo.markEvent(event.eventId, DETECTOR_MARK, now)) && !(await isAppAssisted(repo, { ...event, at }))) {
       await detectMoves(ports, { ...event, at });
     }
-    if (!moved && !event.statusChanged && event.addedFixVersions.length === 0) return { refreshed: 0 };
+    const matched = event.matchFieldsChanged ? await matchLateIncoming(ports, event, now) : null;
+    if (!moved && !event.statusChanged && event.addedFixVersions.length === 0) return { refreshed: 0, ...(matched && { matched }) };
 
     const { cards, supportKeys } = await collectAffected(repo, [event.key]);
     const unseen = await repo.markEvents(event.eventId, cards.map((c) => c.id), now);
-    if (unseen.length === 0) return { refreshed: 0 };
+    if (unseen.length === 0) return { refreshed: 0, ...(matched && { matched }) };
     const { evaluated } = await refreshCards(ports, cards, supportKeys, now);
-    return { refreshed: evaluated.length };
+    return { refreshed: evaluated.length, ...(matched && { matched }) };
   };
 }

@@ -1,4 +1,4 @@
-// Plain-text lines for the Rovo agent actions (SPEC Layer 2). The agent has no UI renderer, so
+// Plain-text lines for the Rovo agent actions (layer 2). The agent has no UI renderer, so
 // the action answers carry finished text built from the same card lines the UI uses. Times are
 // UTC: an action receives no time zone. The app has no user-read scope, so a person is named by
 // the stored example label, as "you" when it is the person asking, or by a pointer to the card.

@@ -1,4 +1,4 @@
-// onIssueCreated: incoming-match rule (SPEC 8.4) and the incoming card (SPEC 2.3).
+// onIssueCreated / onIssueUpdated: the incoming-match rule and the incoming card (design notes).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, card, ctxFor, names, PROJECT } from "../support/world.mjs";
@@ -91,4 +91,54 @@ test("NEEDS_DECISION with a left-done reason tells support to escalate", async (
   jira.state.issues["PLN-7"].changelog = [{ field: "status", from: "Done", to: "In Progress", actor: "acc-sam", at: "2026-11-14T15:30:00Z" }];
   const vm = await uc.getCardForIssue({}, ctxFor("PLN-300"));
   assert.equal(partsToText(incomingLineParts(vm, "UTC"), names), "Workaround not holding since 15:30 · escalate to Ana R.");
+});
+
+// A bug created without component or affects version (an inline create on a board) is matched on
+// the first update that gives it what the rule reads.
+const fieldsAdded = (n = 1, over = {}) => ({
+  eventId: `300:${n}`,
+  key: "PLN-300",
+  projectId: PROJECT,
+  actor: "acc-sam",
+  at: "2026-11-14T14:05:00Z",
+  selfGenerated: false,
+  statusChanged: false,
+  matchFieldsChanged: true,
+  removedFixVersions: [],
+  addedFixVersions: [],
+  ...over,
+});
+
+test("first update that adds the component and affects version matches the bug, once", async () => {
+  const { uc, jira } = await withBug({ components: [], affectsVersions: [] }, CARDS());
+  assert.equal((await uc.onIssueCreated(ctxCreated)).matched, null, "nothing to match on at create");
+  jira.state.issues["PLN-300"].components = ["Google sync"];
+  jira.state.issues["PLN-300"].affectsVersions = ["4.2"];
+  assert.equal((await uc.onIssueUpdated(fieldsAdded(1))).matched, "c-PLN-212");
+  assert.deepEqual(jira.writes.filter((w) => w.type === "link"), [{ type: "link", fromKey: "PLN-300", toKey: "PLN-212" }]);
+  const vm = await uc.getCardForIssue({}, ctxFor("PLN-300"));
+  assert.equal(vm.kind, "incoming");
+
+  // The same event again, and a later edit of the same fields, change nothing.
+  assert.equal((await uc.onIssueUpdated(fieldsAdded(1))).matched, undefined);
+  assert.equal((await uc.onIssueUpdated(fieldsAdded(2))).matched, undefined);
+  assert.equal(jira.writes.filter((w) => w.type === "link").length, 1);
+  assert.equal(jira.writes.filter((w) => w.key === "PLN-300" && w.type === "property").length, 1);
+});
+
+test("an update is matched step by step: component first, affects version later", async () => {
+  const { uc, jira } = await withBug({ components: [], affectsVersions: [] }, CARDS());
+  jira.state.issues["PLN-300"].components = ["Google sync"];
+  assert.equal((await uc.onIssueUpdated(fieldsAdded(1))).matched, undefined, "no shared release yet");
+  jira.state.issues["PLN-300"].affectsVersions = ["4.2"];
+  assert.equal((await uc.onIssueUpdated(fieldsAdded(2))).matched, "c-PLN-212");
+});
+
+test("updates that touch other fields, or a card's own defect, never match", async () => {
+  const { uc, jira } = await withBug({}, CARDS());
+  assert.equal((await uc.onIssueUpdated(fieldsAdded(1, { matchFieldsChanged: false }))).matched, undefined);
+  jira.state.issues["PLN-215"].components = ["Google sync"];
+  const defect = fieldsAdded(2, { key: "PLN-215", eventId: "215:2" });
+  assert.equal((await uc.onIssueUpdated(defect)).matched, undefined);
+  assert.equal(jira.writes.length, 0);
 });

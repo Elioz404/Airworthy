@@ -1,4 +1,4 @@
-// The one card component (SPEC 2): defect, support and incoming variants from view models.
+// The one card component: defect, support and incoming variants from view models.
 // Amber = needs a decision, grey = closed, dashed = no owner yet, red only for errors. While the
 // project's clock is moved forward ("Advance clock") every card opens with the SIMULATED badge.
 import React from "react";
@@ -22,7 +22,7 @@ import { RECOMPUTED_TEXT, simulatedBadgeText } from "../../domain/text/actionLin
 import { Parts } from "./Parts.jsx";
 import { DecisionBar } from "./DecisionBar.jsx";
 
-// State tokens for the header line (SPEC 2): amber for a decision, red only for CHECKING.
+// State tokens for the header line: amber for a decision, red only for CHECKING.
 const HEADER_COLOR = {
   [STATES.NEEDS_DECISION]: "color.text.warning",
   [STATES.CHECKING]: "color.text.danger",

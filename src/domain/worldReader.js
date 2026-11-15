@@ -1,7 +1,7 @@
-// World access (SPEC 5): readable iff present and not listed in `world.unreadable`.
+// World access: readable iff present and not listed in `world.unreadable`.
 // A `world.unreadable` that is present but not an array cannot be interpreted, so nothing is
 // readable (fail closed: CHECKING, never a silent HOLDING). Issue keys and version names share
-// one namespace, as `world.unreadable` itself does (SPEC 6).
+// one namespace, as `world.unreadable` itself does.
 import { parseInstant, compareInstants } from "./instant.js";
 import { DONE_STATUS_NAME } from "./constants.js";
 
@@ -25,7 +25,7 @@ export function makeWorldReader(world) {
   };
 }
 
-// Changelog index, built once per issue. LAST matching entry (SPEC 4): latest `at` by instant;
+// Changelog index, built once per issue. LAST matching entry: latest `at` by instant;
 // the same `at` is broken by array order (the later index wins). An entry whose `at` is not an
 // instant sorts before every entry that has one (deterministic, host-independent).
 export function buildChangelogIndex(changelog) {

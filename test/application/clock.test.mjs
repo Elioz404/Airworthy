@@ -1,4 +1,4 @@
-// "Advance clock" (SPEC 11): per-project simulated days set from Setup, applied to evaluation
+// "Advance clock" (design notes): per-project simulated days set from Setup, applied to evaluation
 // only through the Clock port, shown on every card and the release list, flagged on the JQL
 // properties, and used the same way by triggers and the scheduled reconcile.
 import { test } from "node:test";

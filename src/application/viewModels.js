@@ -1,5 +1,5 @@
 // Domain results -> structured view models. No strings: the UI renders them with
-// src/domain/text (SPEC 2), so the server never decides wording or time zones. Every card and
+// src/domain/text, so the server never decides wording or time zones. Every card and
 // list carries `simulatedDays` (0 = real clock) so the UI can show the SIMULATED badge.
 import { COUNT_KEYS, decisionOptions, isClosed, STATES, SUPPORT_KINDS, zeroCounts } from "../domain/index.js";
 
@@ -52,7 +52,7 @@ export function countOpen(results) {
   return counts;
 }
 
-/** Support variant (SPEC 2.2): open cards with a `done` support on `key`. */
+/** Support variant: open cards with a `done` support on `key`. */
 export function supportView({ key, evaluated, world, now }) {
   const holding = evaluated.filter(
     ({ card, result }) => !isClosed(result.state) && card.restsOn.some((s) => s.kind === SUPPORT_KINDS.DONE && s.key === key),
@@ -80,7 +80,7 @@ export function supportView({ key, evaluated, world, now }) {
   };
 }
 
-/** Release list rows (SPEC 2.4), in project version order. */
+/** Release list rows, in project version order. */
 export function releaseRows(evaluated, versions) {
   const rows = [];
   for (const v of [...versions].sort((a, b) => a.order - b.order)) {

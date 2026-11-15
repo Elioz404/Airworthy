@@ -16,6 +16,7 @@ export const KEYS = Object.freeze({
   byProject: (projectId) => safe(`by-project:${projectId}`),
   projects: () => "projects",
   decision: (cardId, at) => safe(`decision:${cardId}:${at}`),
+  decisionPrefix: (cardId) => safe(`decision:${cardId}:`),
   lastDecision: (cardId) => safe(`decision-last:${cardId}`),
   match: (incomingKey) => safe(`match:${incomingKey}`),
   matches: (cardId) => safe(`matches:${cardId}`),

@@ -1,4 +1,4 @@
-// Card lines (SPEC 2.1-2.4, 2.6) from structured view models. Exact strings live here only.
+// Card lines from structured view models. Exact strings live here only.
 import { COUNT_KEYS, COUNT_ORDER, REASON_CODES, STATES, SUPPORT_KINDS } from "../constants.js";
 import {
   breakdownFragments,
@@ -72,7 +72,7 @@ export function fixedOutcomeParts(vm) {
   return [`Fixed in ${vm.fixedIn}${seen} · decided by `, personPart(decider, vm.lastDecider ? null : vm.ownerLabel)];
 }
 
-// Support issue (SPEC 2.2).
+// Support issue.
 export function supportHeaderText(vm) {
   const { count, counts, releases } = vm;
   if (counts[COUNT_KEYS[STATES.HOLDING]] === count) return `Holding up ${knownIssues(count)} in ${joinReleases(releases)}`;
@@ -85,7 +85,7 @@ export const SUPPORT_FOOTER = "Moving this out of Done asks them to decide.";
 // Sentence end after a name, without doubling a name's own final dot ("Ana R.").
 const endsSentence = (owner) => (typeof owner === "string" && owner.endsWith(".") ? [owner] : [owner, "."]);
 
-// Incoming bug (SPEC 2.3), line 2.
+// Incoming bug, line 2.
 export function incomingLineParts(vm, tz) {
   const owner = personPart(vm.owner, vm.ownerLabel);
   switch (vm.state) {

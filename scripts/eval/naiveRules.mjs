@@ -11,13 +11,13 @@
 //                                                  needs-decision
 //
 // How the eval runs the chain (naive-rules.md), followed here point by point:
-// - Start: each card's knownIssueState is its state evaluated (SPEC 5, the real `evaluate`) on
+// - Start: each card's knownIssueState is its state evaluated (the real `evaluate`) on
 //   the initial world at the first step's instant; HOLDING/NEEDS_DECISION/FIXED map to
 //   holding/needs-decision/fixed, any other state leaves it unset. Unset matches no state.
 // - Events in arrival order, one rule run per event per issue (a bulk move of 30 is 30 R3 runs).
 // - A run sees the event payload and the current issue fields only.
 // - No event id check: a repeated delivery runs the rules again. The world itself is not
-//   changed twice (SPEC 7.1), so the rule sees the same payload against the current fields.
+//   changed twice, so the rule sees the same payload against the current fields.
 // - A property write by REST fires no rule: propertyTamper overwrites knownIssueState (property
 //   knownIssue, with value.state) or the chain's holdingUp (property holdingUp, with
 //   value.holdingUpCount) and nothing else.

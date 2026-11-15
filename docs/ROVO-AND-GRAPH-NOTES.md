@@ -1,9 +1,24 @@
 # Rovo agent and Teamwork Graph notes
 
-Research notes for Layer 2 (SPEC Layer 2: `rovo:agent` with the `get_known_issues` and
+Research notes for layer 2 (`rovo:agent` with the `get_known_issues` and
 `before_you_touch` actions; Teamwork Graph connector writing each card as a document).
-Read from developer.atlassian.com on 2026-11-15. Anything marked **VERIFY** is not stated
-by the docs, or the docs disagree, and must be checked on a live site before we rely on it.
+Read from developer.atlassian.com on 2026-11-15. Where the docs were silent or disagreed, the
+notes below say what a live development site showed on 2026-11-15, or that it is still open.
+
+## Live-site results (2026-11-15)
+
+- **Rovo agent.** Runs on a live site with Rovo; both actions read Jira `asUser`. Rovo sent
+  the person's `accountId` in `payload.context`, not in the handler's second argument as the doc
+  says; the handler reads both. No Rovo-specific scope was needed:
+  `forge lint` and the deploy took the actions with `read:jira-work` only. Rovo puts the
+  action's answer in its own words.
+- **Teamwork Graph.** The connector was connected and the graph took all 4 documents of the
+  example project, sent with the SDK types' shapes (`associations.set` as a list,
+  `type.category` upper case). The connection change payload is read both top level and under
+  `body`.
+- **Still open.** A connector in an app installed by the distribution link (the live run was a
+  development install); prompt, starter and action limits (none documented); whether a
+  non-admin account sees the same `asUser` behaviour in an agent action as an admin.
 
 ## 1. `rovo:agent` module
 
@@ -23,7 +38,7 @@ Doc: https://developer.atlassian.com/platform/forge/manifest-reference/modules/r
 
 - Prompt: keep it in a resource file (`resources:` entry with a folder path); long inline
   prompts bloat the manifest.
-- No documented limit on prompt length, number of starters or number of actions (VERIFY).
+- No documented limit on prompt length, number of starters or number of actions (still open).
 - Requirements (tutorial https://developer.atlassian.com/platform/forge/build-a-jira-issue-analyst-rovo-agent/):
   Rovo must be active for the organization; the agent appears in Chat > agent selector >
   Browse agents. The tutorial notes an agent used from an issue page gets issue context;
@@ -56,7 +71,8 @@ Handler: `export async function handler(payload, context)`.
   `projectId`, `url`, `resourceType` (so `payload.context.jira.issueKey`; the example shows
   `issueKey` as a number, with the key in `url`). The app reads `context.jira` first, then the
   key in `url`, then a flat `context.issueKey` as a fallback, and only to fill a missing input.
-- `context.accountId`: the person chatting. Use this for identity, per the doc.
+- `context.accountId`: the person chatting, per the doc. On the live site Rovo sent it as
+  `payload.context.accountId` instead; the app reads `context.accountId` first, then that.
 - Return a string or a JSON object; the agent turns it into the reply. Keep it small and
   factual (the "Holding up N known issues in ..." sentence plus structured fields).
 
@@ -72,17 +88,17 @@ Identity and the user's permissions:
   can call either `api.asUser()` or `api.asApp()`.
 - `asUser()` from a Rovo tool "respects the invoking user's own Jira permissions"
   (https://developer.atlassian.com/platform/forge/read-jira-issues-with-a-rovo-mcp-tool/).
-  That page covers `rovo:mcp` tools built on `action`; the same for `rovo:agent` actions is
-  VERIFY on the live site.
-- Plan: read the issue with `asUser()` first; a 403/404 means "not found" (SPEC: "not found"
-  when the person cannot see it). Only then read our KVS cards (app storage) and filter every
+  That page covers `rovo:mcp` tools built on `action`; for `rovo:agent` actions the live site
+  showed the same (see the live-site results above).
+- As built: read the issue with `asUser()` first; a 403/404 means "not found" (the agent
+  answers "Not found" when the person cannot see it). Only then read our KVS cards (app storage) and filter every
   linked issue (holding up, owners) through an `asUser()` bulk read so nothing the person
   cannot see is named. Keep NEEDS_AUTHENTICATION_ERR propagating (live-site lesson).
 - A community report says `asUser()` returned nothing for non-admin users in `rovo:mcp`
   (https://community.developer.atlassian.com/t/rovo-mcp-api-asuser-returns-undefined-useraccess-enabled-false-despite-hasaccess-true/102510).
-  Unofficial; test with a non-admin account (VERIFY).
+  Unofficial; not yet tried with a non-admin account (still open).
 
-Sketch (keys only, not yet in manifest.yml):
+First sketch (the shipped modules are in `manifest.yml`, with different keys and names):
 
 ```yaml
 rovo:agent:
@@ -114,7 +130,7 @@ action:
 Module doc: https://developer.atlassian.com/platform/forge/manifest-reference/modules/teamwork-graph-connector/
 Tutorial: https://developer.atlassian.com/platform/forge/build-a-teamwork-graph-connector/
 
-Maturity (VERIFY):
+Maturity (as documented on 2026-11-15):
 
 - The module page shows no EAP/Preview/GA label (updated 2026-04-14). The tutorial says
   connectors are "under active development".
@@ -135,7 +151,7 @@ Manifest shape (`modules.graph:connector[]`):
 - `datasource` (required):
   - `onConnectionChange.function` (required): called with action `CREATED`, `UPDATED`,
     `DELETED`, the connection name, `connectionId` and config properties. The schema lists them
-    top level while the example nests them under `body` (VERIFY by logging the payload).
+    top level while the example nests them under `body`; the app reads both.
   - `formConfiguration` (optional): `instructions[]`, `form[]` sections with `properties`
     (`key`, `label`, `type` string|number|boolean, `isRequired`, `isSensitive`,
     `hideInEditView`), `validateConnection.function` (throw `Error("reason")` to reject).
@@ -156,8 +172,8 @@ Permissions (https://developer.atlassian.com/platform/teamwork-graph/permissions
 `permissions: [{ accessControls: [{ principals: [{ type }] }] }]`. Types: `USER` and `GROUP`
 (external `id`), `ATLASSIAN_WORKSPACE` (everyone in the workspace), `CONTAINER`. Principals in
 one access control are OR, access controls are AND. Note: `ATLASSIAN_WORKSPACE` would show a
-card to people who cannot see the defect in Jira; check this against the SPEC before
-choosing it (VERIFY: whether Jira issue permissions carry over through associations).
+card to people who cannot see the defect in Jira, and nothing documents Jira issue permissions
+carrying over through associations.
 Chosen: `ATLASSIAN_WORKSPACE` (group ids are the connector's own, not Jira's), so publishing is
 off per project until a project admin turns it on in Setup, and a card whose defect or support
 has an issue security level, or whose defect has a ship-policy label or component, is never
@@ -172,8 +188,8 @@ associations: { set: { associationType: "issueIdOrKeys", values: ["ABC-123", "10
 
 `issueIdOrKeys` is the only documented value for Jira issues; at most 500 per object;
 document supports it. The document page shows `associations` as a list of
-`{ associationType, values }` while the guide shows `{ set: {...} }` (VERIFY which the SDK
-expects; follow the guide). `setRelationships` exists for links without re-sending objects.
+`{ associationType, values }` while the guide shows `{ set: {...} }`. The app follows the SDK
+types (`set` holding a list), and the live site took the documents in that shape. `setRelationships` exists for links without re-sending objects.
 
 SDK (`import { graph } from '@forge/teamwork-graph'`):
 
@@ -206,25 +222,25 @@ Connection and install:
 - Deleting a connection removes its data from the graph automatically.
 - Installing an app with Teamwork Graph scopes needs an organization admin. Connectors only
   work in apps installed into Jira. Forge only, not Connect.
-- Distribution link install and dev-site behaviour: not documented (VERIFY on a clean site,
-  as SPEC already says).
+- Distribution link install: not documented. A development install worked on the live site;
+  an install by the distribution link on a clean site is still open.
 - Where data shows: "Search, Rovo Chat, Rovo Agents, and Atlassian Analytics"; the connector
   shows as a Search filter
   (https://developer.atlassian.com/platform/teamwork-graph/connector-reference/overview/).
 - Data rules: no email, calendar, HR, regulated finance/health or special-category data.
-  Cards hold issue keys, summaries and decisions only.
+  Documents hold issue keys, version names, dates and states only: no summary, owner or
+  customer note.
 
 ## 4. Scope changes
 
-Current scopes: `read:jira-work`, `write:jira-work`, `storage:app`, `manage:jira-project`,
+Scopes before layer 2: `read:jira-work`, `write:jira-work`, `storage:app`, `manage:jira-project`,
 `write:project:jira`, `read:project:jira`.
 
 | Feature | New scopes | Note |
 |---|---|---|
-| `rovo:agent` + `action` (read only, `asUser`) | none expected: `read:jira-work` covers issue reads and bulkfetch | no Rovo-specific scope in the module docs (VERIFY with `forge lint`) |
+| `rovo:agent` + `action` (read only, `asUser`) | none: `read:jira-work` covers issue reads and bulkfetch | no Rovo-specific scope in the module docs; `forge lint` and the deploy agreed |
 | `graph:connector` | `read:object:jira`, `write:object:jira`, `delete:object:jira` | org admin needed to install; new consent |
 
 Any added scope makes the next deploy a major version; existing installs keep the old
-version until an admin agrees to the new scopes. Ship the connector scopes in one change so
-there is only one new consent screen, and keep the connector behind its feature flag so
-Layer 1 runs without a connection.
+version until an admin agrees to the new scopes. The connector scopes shipped in one change, so
+there was only one new consent screen, and layer 1 runs the same without a connection.

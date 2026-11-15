@@ -1,4 +1,4 @@
-// Decision buttons and "Own it" (SPEC 9). `confirm:false` returns the exact preview data;
+// Decision buttons and "Own it". `confirm:false` returns the exact preview data;
 // `confirm:true` executes the very same plan.
 import { ACTIONS, EFFECTS, evaluate, planDecision, prefillKeepTerms } from "../domain/index.js";
 import { AppError, ERROR_CODES } from "./errors.js";
@@ -46,7 +46,7 @@ function markSimulated(effects, simulatedDays) {
   );
 }
 
-/** Plans one action; `terms` default to the SPEC 9 prefill for keep. */
+/** Plans one action; `terms` default to the "Keep, with new terms" prefill. */
 function plan(action, loaded, actor, terms) {
   const { card, result, world, now, defect, versions } = loaded;
   const chosen = terms ?? (action === ACTIONS.KEEP ? prefillKeepTerms(card.restsOn, defect.fixVersions, versions) : card.restsOn);

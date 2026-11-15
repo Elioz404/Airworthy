@@ -1,4 +1,4 @@
-// "Advance clock" for the past-due example (SPEC 11): a per-project number of simulated days,
+// "Advance clock" for the past-due example: a per-project number of simulated days,
 // changed from the Setup tab by someone with Administer project on that project. Evaluation
 // reads it through the Clock port only; timestamps keep the real clock. After a change the
 // newest cards of the project are refreshed asApp, so the JQL properties follow at once

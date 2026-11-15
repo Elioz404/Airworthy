@@ -30,7 +30,7 @@ const issue = (over) => ({
   ...over,
 });
 
-// The example project as "Set up example project" creates it (SPEC 11.1, JUDGES.md).
+// The example project as "Set up example project" creates it (JUDGES.md).
 const exampleIssues = () => ({
   "PLN-1": issue({ done: true, isBug: false, summary: "Sync retry job deduplicates and re-sends failed deliveries" }),
   "PLN-2": issue({ done: true, fixVersions: ["4.3"], components: ["Recurring events"], affectsVersions: ["4.1"], summary: "Recurring meeting exceptions lost after re-sync" }),
@@ -138,7 +138,7 @@ test("an owner without a stored label is 'you' for the owner, a pointer to the c
   assert.ok(!JSON.stringify(res).includes("acc-sam"), "no account ids in the answer");
 });
 
-test("before_you_touch on the workaround: the SPEC sentence", async () => {
+test("before_you_touch on the workaround: the card sentence", async () => {
   const { actions, jira } = await world();
   const res = await actions.beforeYouTouch({ issueKey: "PLN-1" }, ctx);
   assert.equal(res.answer, "Holding up 3 known issues in 4.1 and 4.2; owners Ana R. and Luis P.; moving it out of Done asks them to decide.");

@@ -1,9 +1,9 @@
-// Supports (SPEC 4): classification and one reason handler per kind.
+// Supports: classification and one reason handler per kind.
 import { parseInstant, compareInstants } from "./instant.js";
 import { isRecord } from "./worldReader.js";
 import { REASON_CODES, SUPPORT_KINDS } from "./constants.js";
 
-// A support of one of the three SPEC 4 kinds with a usable reference -> normalized; else null.
+// A support of one of the three kinds with a usable reference -> normalized; else null.
 export function classifySupport(s) {
   if (!isRecord(s)) return null;
   if (s.kind === SUPPORT_KINDS.DONE) return typeof s.key === "string" ? { kind: s.kind, key: s.key } : null;

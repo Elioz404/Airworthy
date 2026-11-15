@@ -14,8 +14,21 @@ const OPEN = { id: "3", name: "In Progress", statusCategory: { key: "indetermina
  * @param {{issues: object, versions: object, projectVersions: object}} world domain-shaped
  *   issues (as in test/support/world.mjs), version states by name, version lists by project id
  */
-export function makeHttpJira({ issues, versions, projectVersions }) {
-  const state = { issues: structuredClone(issues), versions: structuredClone(versions), projectVersions: structuredClone(projectVersions) };
+export function makeHttpJira({ issues, versions, projectVersions, projects = {} }) {
+  const state = {
+    issues: structuredClone(issues),
+    versions: structuredClone(versions),
+    projectVersions: structuredClone(projectVersions),
+    // key -> {id, key, name, lead}; `heldKeys` are refused for a new project without a project
+    // answering to them (a project in the trash).
+    projects: structuredClone(projects),
+    heldKeys: new Set(),
+    // project key -> component names
+    components: {},
+  };
+  let nextProjectId = 20001;
+  let nextVersionId = 500;
+  const issueCounts = {};
   const ids = new Map(Object.keys(state.issues).map((key, i) => [key, String(20000 + i)]));
   const keyOfId = (id) => [...ids].find(([, v]) => v === String(id))?.[0];
   const idOf = (key) => {
@@ -57,7 +70,102 @@ export function makeHttpJira({ issues, versions, projectVersions }) {
           : [{ fieldId: "fixVersions", fromString: e.from, toString: e.to }],
     }));
 
-  function handle({ method, path, body }) {
+  // The endpoints behind "Set up example project" and "Clean up example".
+  function handleExample({ method, path, body }) {
+    let m = /^\/rest\/api\/3\/projectvalidate\/key\?key=(.+)$/.exec(path);
+    if (method === "GET" && m) {
+      const key = decodeURIComponent(m[1]);
+      const taken = state.projects[key] || state.heldKeys.has(key);
+      return response(200, { errorMessages: [], errors: taken ? { projectKey: "in use" } : {} });
+    }
+    if (method === "POST" && path === "/rest/api/3/project") {
+      if (state.projects[body.key] || state.heldKeys.has(body.key)) return response(400, {});
+      const id = String(nextProjectId++);
+      state.projects[body.key] = { id, key: body.key, name: body.name, lead: { accountId: body.leadAccountId } };
+      state.projectVersions[id] = [];
+      return response(201, { id: Number(id), key: body.key });
+    }
+    m = /^\/rest\/api\/3\/project\/([^/?]+)\?enableUndo=false$/.exec(path);
+    if (method === "DELETE" && m) {
+      const project = Object.values(state.projects).find((x) => x.id === m[1]);
+      if (!project) return response(404, {});
+      delete state.projects[project.key];
+      delete state.components[project.key];
+      for (const [key, iss] of Object.entries(state.issues)) if (iss.projectId === project.id) delete state.issues[key];
+      return response(204);
+    }
+    m = /^\/rest\/api\/3\/project\/([^/?]+)$/.exec(path);
+    if (method === "GET" && m) {
+      const project = state.projects[m[1]];
+      return project ? response(200, project) : response(404, {});
+    }
+    // Jira refuses a second component or version with the same name in a project.
+    if (method === "POST" && path === "/rest/api/3/component") {
+      const names = (state.components[body.project] ??= []);
+      if (names.includes(body.name)) return response(400, { errors: { name: "A component with that name already exists." } });
+      names.push(body.name);
+      return response(201, { id: `c-${body.name}` });
+    }
+    m = /^\/rest\/api\/3\/project\/([^/?]+)\/components$/.exec(path);
+    if (method === "GET" && m) return response(200, (state.components[m[1]] ?? []).map((name) => ({ id: `c-${name}`, name })));
+    m = /^\/rest\/api\/3\/project\/([^/?]+)\/versions$/.exec(path);
+    if (method === "GET" && m) return response(200, (state.projectVersions[m[1]] ?? []).map((v) => ({ id: v.id, name: v.name })));
+    if (method === "POST" && path === "/rest/api/3/search/jql") {
+      const [, projectId, label] = /^project = (\S+) AND labels = "([^"]+)"/.exec(body.jql);
+      const hits = Object.entries(state.issues).filter(([, i]) => i.projectId === projectId && i.labels.includes(label));
+      return response(200, { issues: hits.map(([key, i]) => ({ id: idOf(key), key, fields: { summary: i.summary } })) });
+    }
+    if (method === "POST" && path === "/rest/api/3/version") {
+      const list = (state.projectVersions[String(body.projectId)] ??= []);
+      if (list.some((v) => v.name === body.name)) return response(400, { errors: { name: "A version with this name already exists in this project." } });
+      const v = { id: String(nextVersionId++), name: body.name, released: false, releaseDate: null, order: list.length };
+      list.push(v);
+      state.versions[body.name] = { released: false, releaseDate: null };
+      return response(201, { id: v.id });
+    }
+    m = /^\/rest\/api\/3\/version\/([^/]+)$/.exec(path);
+    if (method === "PUT" && m) {
+      const v = Object.values(state.projectVersions).flat().find((x) => x.id === m[1]);
+      if (!v) return response(404, {});
+      Object.assign(v, { released: body.released, releaseDate: body.releaseDate });
+      state.versions[v.name] = { released: body.released, releaseDate: body.releaseDate };
+      return response(200, v);
+    }
+    if (method === "POST" && path === "/rest/api/3/issue") {
+      const f = body.fields;
+      const project = Object.values(state.projects).find((x) => x.id === f.project.id);
+      issueCounts[project.key] = (issueCounts[project.key] ?? 0) + 1;
+      const key = `${project.key}-${issueCounts[project.key]}`;
+      const names = (list) => (list ?? []).map((x) => x.name);
+      state.issues[key] = {
+        done: false, fixVersions: names(f.fixVersions), changelog: [], isBug: f.issuetype.name === "Bug", summary: f.summary,
+        labels: f.labels ?? [], components: names(f.components), affectsVersions: names(f.versions), links: [], projectId: project.id, properties: {},
+      };
+      return response(201, { id: Number(idOf(key)), key });
+    }
+    m = /^\/rest\/api\/3\/issue\/([^/]+)\/transitions$/.exec(path);
+    if (m && state.issues[m[1]]) {
+      if (method === "GET") return response(200, { transitions: [{ id: "31", to: { statusCategory: { key: "done" } } }] });
+      if (method === "POST") {
+        state.issues[m[1]].done = true;
+        return response(204);
+      }
+    }
+    m = /^\/rest\/api\/3\/issue\/([^/]+)$/.exec(path);
+    if (method === "DELETE" && m) {
+      const key = keyOfId(m[1]);
+      if (!key || !state.issues[key]) return response(404, {});
+      delete state.issues[key];
+      return response(204);
+    }
+    return null;
+  }
+
+  function handle(call) {
+    return handleExample(call) ?? handleRead(call);
+  }
+
+  function handleRead({ method, path, body }) {
     if (method === "GET" && path === "/rest/api/3/issuetype") return response(200, [BUG_TYPE, TASK_TYPE]);
     if (method === "GET" && path === "/rest/api/3/status") return response(200, [DONE, OPEN]);
     if (method === "POST" && path === "/rest/api/3/issue/bulkfetch") {

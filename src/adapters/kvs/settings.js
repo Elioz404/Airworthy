@@ -1,6 +1,6 @@
 // Settings on Forge KVS: ship policy, simulated clock days and whether the project is written to
 // the Teamwork Graph (one each per project),
-// example-project manifest, reconcile cursor and the last prune time.
+// example-project manifest (with the setup's progress), reconcile cursor and the last prune time.
 import { DEFAULT_POLICY } from "../../domain/constants.js";
 import { KEYS } from "./keys.js";
 
@@ -38,6 +38,11 @@ export function makeSettings({ kvs }) {
     getGraphPublishing: async (projectId) => (await kvs.get(KEYS.graphProject(projectId)))?.publish === true,
     saveGraphPublishing: (projectId, publish, by, at) =>
       publish ? kvs.set(KEYS.graphProject(projectId), { publish: true, by, at }) : kvs.delete(KEYS.graphProject(projectId)),
+    /** Deletes the policy, simulated clock and Teamwork Graph choice of a project. */
+    clearProject: async (projectId) => {
+      clockOffsets.delete(projectId);
+      for (const key of [KEYS.policy(projectId), KEYS.clockOffset(projectId), KEYS.graphProject(projectId)]) await kvs.delete(key);
+    },
     getExample: async (projectKey) => (await kvs.get(KEYS.example(projectKey))) ?? null,
     saveExample: (projectKey, manifest) =>
       manifest === null ? kvs.delete(KEYS.example(projectKey)) : kvs.set(KEYS.example(projectKey), manifest),

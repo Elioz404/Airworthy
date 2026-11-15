@@ -1,4 +1,4 @@
-// Proposed terms as checkboxes: the person ticks what the known issue rests on (SPEC 8.5).
+// Proposed terms as checkboxes: the person ticks what the known issue rests on.
 import React from "react";
 import { Checkbox, Stack } from "@forge/react";
 import { supportFragment } from "../../domain/text/cardLines.js";

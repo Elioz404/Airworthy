@@ -1,4 +1,4 @@
-// Ship policy (SPEC 8.5): labels and components that cannot ship as a known issue.
+// Ship policy: labels and components that cannot ship as a known issue.
 // Comparison is case-insensitive and ignores surrounding spaces.
 const norm = (s) => String(s).trim().toLowerCase();
 

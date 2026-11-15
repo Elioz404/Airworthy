@@ -17,9 +17,9 @@
 //   https://developer.atlassian.com/platform/teamwork-graph/create-relationships/
 //   That guide shows `set` as one object; the document page and the SDK types (5.3.2,
 //   types/objects/common.d.ts: `set: AssociationObject[]`, `lastUpdatedAt` required) show a list.
-//   We follow the SDK types. VERIFY on a live site.
+//   We follow the SDK types; a live site took the documents written this way.
 // - `type.category`: the SDK types list upper case ("DOCUMENT"), the document page lower case.
-//   We follow the SDK types. VERIFY on a live site.
+//   We follow the SDK types; a live site took the documents written this way.
 //
 // - `labels` (list of strings) inside `atlassian:document`: the version names of the card.
 //
@@ -106,7 +106,7 @@ export function makeGraphPublisher({ client, kvs, siteUrl, logger, now }) {
 
   // The SDK types (5.3.2, types/requests.d.ts) give `entityId` as Record<string, string> and
   // neither they nor the setObjects doc name its field, so every value is matched against the ids
-  // of the batch. VERIFY the field name on a live site:
+  // of the batch. The live run (2026-11-15) had no rejection, so the field name is still unseen:
   // https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/set-objects/
   // Returns the rejected ids, or null when a rejection names no id of the batch.
   function rejectedIds(results, ids) {
