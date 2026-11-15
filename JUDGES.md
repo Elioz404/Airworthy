@@ -1,6 +1,6 @@
 # Airworthy for judges
 
-> **Pre-alpha.** The strings below are the exact text the app shows. Times show as `HH:MM` in
+> **Alpha, run end to end on a live site on 2026-11-15.** The strings below are the exact text the app shows. Times show as `HH:MM` in
 > your time zone. Dates such as "Dec 4" depend on the day you run setup (setup day + 21 days).
 
 Five steps, Jira only, one site, about four and a half minutes. Everything happens in a

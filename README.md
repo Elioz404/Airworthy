@@ -5,8 +5,8 @@
 A Forge app for Jira (Codegeist 2026, Apps for Software Teams). Confidence isn't zero known
 issues. It's zero unmanaged ones.
 
-> Status: **pre-alpha**. The layer-1 core is built and tested locally; platform behaviour on a
-> live site is still being checked (see [Status and roadmap](#status-and-roadmap)).
+> Status: **alpha**. The layer-1 core runs end to end on a live Jira Cloud site (Spanish UI),
+> all five judge steps included, as of 2026-11-15 (see [Live-site log](#live-site-log)).
 
 ## The problem
 
@@ -209,13 +209,30 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 |---|---|
 | Engine, detector, grouping, closure, incoming match, decisions, Own it, ship policy | Built, tested |
 | Card, ship modal, release list, Setup tab (UI Kit) | Built |
-| Triggers, five-minute reconcile, JQL aliases | Built; **pre-alpha**: payload field names, `ignoreSelf` and the aliases still being checked on a live site |
+| Triggers, five-minute reconcile, JQL aliases | Built; run on a live site (2026-11-15) |
 | Same-view refresh after a transition | **Pre-alpha**: today "Check now" recomputes |
-| Example project setup | Built; **pre-alpha**: project template and create rights still being checked on a live site |
+| Example project setup | Built; runs on a live site (2026-11-15). Needs a Jira admin |
 | Battery replay against naive rules (`npm run eval`) | Planned |
 | "Advance clock" for the past-due demo | Planned |
 | Rovo agent, Teamwork Graph connector | Planned (layer 2) |
 | Scan the last 30 days of changelog | Planned (layer 3) |
+
+## Live-site log
+
+Run by hand on a Jira Cloud development site whose UI is in Spanish ("Error" instead of "Bug",
+"Finalizada" instead of "Done"), app version 4.1.0, 2026-11-15:
+
+| Step | Result |
+|---|---|
+| 1. Set up example project | Preview "Will create: 1 project, 4 versions, 5 issues"; list shows 4.1 · 1, 4.2 · 2, 4.3 · 1 with no owner yet |
+| 2. Create a bug in Google sync, affects 4.2 | Linked to the known issue and shows "Known issue in 4.2 … Workaround in place (PLN-1) · Fix in 4.3 · Owner: Ana R." |
+| 3. Move a fix version 4.3 → 4.4 | That card needs a decision |
+| 4. Take PLN-1 out of Done, then back | 3 cards across 2 releases and 2 owners need a decision; `knownIssueState = "needs-decision"` returns 3; the incoming bug says the workaround is not holding. Back in Done: 2 hold again, 1 still needs a decision |
+| 5. Release 4.3 | The 2 cards whose fix shipped are fixed in 4.3; the third still needs a decision |
+
+What the live run changed in the code: one React copy only, the native "Allow access" prompt is no
+longer hidden, project creation uses the granular `write:project:jira` + `read:project:jira`
+scopes, and bugs and done statuses are recognised by id so the app works in any site language.
 
 ## License
 
