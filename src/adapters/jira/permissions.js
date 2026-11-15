@@ -7,10 +7,10 @@ const DENIED = new Set([ERROR_CODES.FORBIDDEN, ERROR_CODES.NOT_FOUND, ERROR_CODE
 
 /** @param {{http}} deps asUser http */
 export function makePermissions({ http }) {
-  async function has(path, permission) {
+  async function has(path, ...permissions) {
     try {
       const res = await http.json(path);
-      return res?.permissions?.[permission]?.havePermission === true;
+      return permissions.some((p) => res?.permissions?.[p]?.havePermission === true);
     } catch (e) {
       if (DENIED.has(e.code)) return false;
       throw e;
@@ -19,7 +19,12 @@ export function makePermissions({ http }) {
   return {
     canEditIssue: (issueKey) =>
       has(route`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=EDIT_ISSUES`, "EDIT_ISSUES"),
+    // A Jira admin (global ADMINISTER) can administer every project even without the project role.
     canAdministerProject: (projectId) =>
-      has(route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=ADMINISTER_PROJECTS`, "ADMINISTER_PROJECTS"),
+      has(
+        route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=ADMINISTER_PROJECTS,ADMINISTER`,
+        "ADMINISTER_PROJECTS",
+        "ADMINISTER",
+      ),
   };
 }

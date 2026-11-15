@@ -119,3 +119,15 @@ test("writer: every write reaches the readers of the same invocation", async () 
     ["forget", "PLN-9"],
   ]);
 });
+
+test("permissions: a Jira admin without the project role can administer the project", async () => {
+  const admin = mockRequestJira(() =>
+    response(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: false }, ADMINISTER: { havePermission: true } } }),
+  );
+  assert.equal(await makePermissions({ http: makeHttp({ requestJira: admin.requestJira, sleep: noSleep }) }).canAdministerProject("10202"), true);
+  assert.equal(admin.calls.length, 1, "one call checks both permissions");
+  const neither = mockRequestJira(() =>
+    response(200, { permissions: { ADMINISTER_PROJECTS: { havePermission: false }, ADMINISTER: { havePermission: false } } }),
+  );
+  assert.equal(await makePermissions({ http: makeHttp({ requestJira: neither.requestJira, sleep: noSleep }) }).canAdministerProject("10202"), false);
+});
