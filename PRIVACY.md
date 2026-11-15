@@ -45,4 +45,4 @@ example" removes everything the example project created.
 
 ## Contact
 
-Questions about this policy: CONTACT-TO-BE-CONFIRMED.
+Questions about this policy: open an issue at https://github.com/Elioz404/Airworthy/issues.
