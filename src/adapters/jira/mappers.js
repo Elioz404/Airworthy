@@ -1,6 +1,6 @@
 // Jira REST payloads -> world shape (SPEC 4, 6). Status items are matched by field id, never by
 // localized display names; every item other than status and fix version is dropped.
-import { BUG_TYPE } from "../../domain/constants.js";
+import { BUG_TYPE, DONE_STATUS_NAME } from "../../domain/constants.js";
 
 export const ISSUE_FIELDS = Object.freeze([
   "status",
@@ -15,7 +15,17 @@ export const ISSUE_FIELDS = Object.freeze([
 ]);
 
 const isDoneStatus = (status) => status?.statusCategory?.key === "done";
-const isBugType = (issuetype) => String(issuetype?.name ?? "").toLowerCase() === BUG_TYPE;
+// A bug is told apart by its issue type id. `bugTypeIds` holds the ids whose untranslatedName is
+// "Bug" (sites in other languages call it "Error", "Fehler"...). Without that set, only an
+// English display name counts.
+const isBugType = (issuetype, bugTypeIds) =>
+  bugTypeIds instanceof Set && issuetype?.id != null
+    ? bugTypeIds.has(String(issuetype.id))
+    : String(issuetype?.name ?? "").toLowerCase() === BUG_TYPE;
+
+/** GET /rest/api/3/issuetype payload -> ids of every bug type (global and project-scoped). */
+export const bugTypeIdsOf = (types) =>
+  new Set((Array.isArray(types) ? types : []).filter((t) => String(t?.untranslatedName ?? t?.name ?? "").toLowerCase() === BUG_TYPE).map((t) => String(t.id)));
 const names = (list) => (Array.isArray(list) ? list.map((v) => v?.name).filter((n) => typeof n === "string") : []);
 
 // Jira writes "2026-11-16T10:15:00.000+0000"; the domain reads strict ISO with a zone.
@@ -25,14 +35,14 @@ export function normalizeInstant(s) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString().replace(".000Z", "Z");
 }
 
-function mapLink(link) {
+function mapLink(link, bugTypeIds) {
   const other = link?.inwardIssue ?? link?.outwardIssue;
   if (!other?.key) return null;
-  return { key: other.key, isBug: isBugType(other.fields?.issuetype), done: isDoneStatus(other.fields?.status) };
+  return { key: other.key, isBug: isBugType(other.fields?.issuetype, bugTypeIds), done: isDoneStatus(other.fields?.status) };
 }
 
 /** One bulkfetch issue -> {key, id, issue: WorldIssue (changelog empty), versions: [...]} */
-export function mapIssue(raw) {
+export function mapIssue(raw, bugTypeIds) {
   const f = raw?.fields ?? {};
   const fixVersionObjects = Array.isArray(f.fixVersions) ? f.fixVersions : [];
   return {
@@ -42,12 +52,12 @@ export function mapIssue(raw) {
       done: isDoneStatus(f.status),
       fixVersions: names(fixVersionObjects),
       changelog: [],
-      isBug: isBugType(f.issuetype),
+      isBug: isBugType(f.issuetype, bugTypeIds),
       summary: typeof f.summary === "string" ? f.summary : "",
       labels: Array.isArray(f.labels) ? f.labels.filter((l) => typeof l === "string") : [],
       components: names(f.components),
       affectsVersions: names(f.versions),
-      links: (Array.isArray(f.issuelinks) ? f.issuelinks : []).map(mapLink).filter(Boolean),
+      links: (Array.isArray(f.issuelinks) ? f.issuelinks : []).map((l) => mapLink(l, bugTypeIds)).filter(Boolean),
       projectId: f.project?.id ? String(f.project.id) : null,
       properties: raw.properties && typeof raw.properties === "object" ? raw.properties : {},
     },
@@ -62,9 +72,22 @@ export function mapIssue(raw) {
 const isStatusItem = (i) => i?.fieldId === "status" || (i?.fieldId === undefined && i?.field === "status");
 const isFixItem = (i) => i?.fieldId === "fixVersions" || (i?.fieldId === undefined && i?.field === "Fix Version");
 
+/** GET /rest/api/3/status payload -> ids of every status in the done category. */
+export const doneStatusIdsOf = (statuses) =>
+  new Set((Array.isArray(statuses) ? statuses : []).filter((s) => s?.statusCategory?.key === "done").map((s) => String(s.id)));
+
+// Status names are localized ("Finalizada", "Erledigt"...), so a status change is normalized by
+// its id: any done-category status becomes the domain's DONE_STATUS_NAME, and a non-done status
+// can never be mistaken for it. Without the id set, the display name is kept as is.
+function statusLabel(id, name, doneIds) {
+  if (!(doneIds instanceof Set) || id == null) return name ?? null;
+  if (doneIds.has(String(id))) return DONE_STATUS_NAME;
+  return name === DONE_STATUS_NAME ? `${name} (open)` : (name ?? null);
+}
+
 // One history -> changelog entries. The remove/add items of one history merge into fixVersion
 // moves: removals and additions paired in item order, unpaired ones get a null side (SPEC 4).
-export function mapHistory(history) {
+export function mapHistory(history, doneStatusIds) {
   const actor = history?.author?.accountId ?? null;
   const at = normalizeInstant(history?.created);
   if (at === null) return [];
@@ -73,7 +96,7 @@ export function mapHistory(history) {
   const removed = [];
   const added = [];
   for (const i of items) {
-    if (isStatusItem(i)) out.push({ field: "status", from: i.fromString ?? null, to: i.toString ?? null, actor, at });
+    if (isStatusItem(i)) out.push({ field: "status", from: statusLabel(i.from, i.fromString, doneStatusIds), to: statusLabel(i.to, i.toString, doneStatusIds), actor, at });
     else if (isFixItem(i)) {
       if (i.fromString) removed.push(i.fromString);
       if (i.toString) added.push(i.toString);
@@ -86,7 +109,8 @@ export function mapHistory(history) {
   return out;
 }
 
-export const mapHistories = (histories) => (Array.isArray(histories) ? histories.flatMap(mapHistory) : []);
+export const mapHistories = (histories, doneStatusIds) =>
+  Array.isArray(histories) ? histories.flatMap((h) => mapHistory(h, doneStatusIds)) : [];
 
 /** Project version list (in Jira order) -> [{id, name, released, releaseDate, order}] */
 export const mapVersions = (values, offset = 0) =>

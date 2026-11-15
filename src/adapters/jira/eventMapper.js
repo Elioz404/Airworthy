@@ -1,6 +1,5 @@
 // Forge product events -> domain events. The event is only "something changed on K": use
 // cases re-read the issue before acting, so nothing here is trusted beyond the key and items.
-import { BUG_TYPE } from "../../domain/constants.js";
 import { normalizeInstant } from "./mappers.js";
 
 const isFixItem = (i) => i?.fieldId === "fixVersions" || i?.field === "Fix Version";
@@ -32,7 +31,6 @@ export function mapIssueCreated(event) {
   const issue = event?.issue ?? {};
   return {
     key: issue.key,
-    isBug: String(issue.fields?.issuetype?.name ?? "").toLowerCase() === BUG_TYPE,
     selfGenerated: event?.selfGenerated === true,
   };
 }

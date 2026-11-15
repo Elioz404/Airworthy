@@ -4,7 +4,7 @@
 // `unreadable`; the engine turns them into CHECKING.
 import { route } from "@forge/api";
 import { PROPERTY_KEYS } from "../../domain/constants.js";
-import { ISSUE_FIELDS, mapHistories, mapIssue, mapVersions } from "./mappers.js";
+import { ISSUE_FIELDS, bugTypeIdsOf, doneStatusIdsOf, mapHistories, mapIssue, mapVersions } from "./mappers.js";
 
 const ISSUE_CHUNK = 100;
 const MAX_IN_FLIGHT = 4;
@@ -23,6 +23,31 @@ async function inBatches(items, fn) {
 
 /** @param {{http: ReturnType<import('./http.js').makeHttp>, logger}} deps */
 export function makeJiraReader({ http, logger }) {
+  // Issue types are read once per invocation; on failure fall back to English names (null).
+  let bugTypeIds;
+  let doneStatusIds;
+  async function getDoneStatusIds() {
+    if (doneStatusIds !== undefined) return doneStatusIds;
+    try {
+      doneStatusIds = doneStatusIdsOf(await http.json(route`/rest/api/3/status`));
+    } catch (e) {
+      logger.warn("jira.statuses.unreadable", { code: e.code });
+      doneStatusIds = null;
+    }
+    return doneStatusIds;
+  }
+
+  async function getBugTypeIds() {
+    if (bugTypeIds !== undefined) return bugTypeIds;
+    try {
+      bugTypeIds = bugTypeIdsOf(await http.json(route`/rest/api/3/issuetype`));
+    } catch (e) {
+      logger.warn("jira.issuetypes.unreadable", { code: e.code });
+      bugTypeIds = null;
+    }
+    return bugTypeIds;
+  }
+
   async function fetchIssues(keys) {
     const results = await inBatches(chunk(keys, ISSUE_CHUNK), async (part) => {
       try {
@@ -34,7 +59,8 @@ export function makeJiraReader({ http, logger }) {
         return [];
       }
     });
-    return results.flat().map(mapIssue);
+    const bugIds = await getBugTypeIds();
+    return results.flat().map((raw) => mapIssue(raw, bugIds));
   }
 
   async function fetchChangelogs(idToKey) {
@@ -42,6 +68,7 @@ export function makeJiraReader({ http, logger }) {
     const byKey = {};
     const failed = new Set();
     if (ids.length === 0) return { byKey, failed };
+    const doneIds = await getDoneStatusIds();
     let nextPageToken;
     try {
       for (let page = 0; page < CHANGELOG_PAGE_CAP; page++) {
@@ -50,7 +77,7 @@ export function makeJiraReader({ http, logger }) {
         const res = await http.json(route`/rest/api/3/changelog/bulkfetch`, { method: "POST", body });
         for (const log of res?.issueChangeLogs ?? []) {
           const key = idToKey[String(log.issueId)];
-          if (key) (byKey[key] ??= []).push(...mapHistories(log.changeHistories));
+          if (key) (byKey[key] ??= []).push(...mapHistories(log.changeHistories, doneIds));
         }
         nextPageToken = res?.nextPageToken;
         if (!nextPageToken) break;

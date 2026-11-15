@@ -13,7 +13,7 @@ const rawIssue = (id, key, over = {}) => ({
   fields: {
     status: { name: over.done ? "Done" : "In Progress", statusCategory: { key: over.done ? "done" : "indeterminate" } },
     fixVersions: over.fixVersions ?? [],
-    issuetype: { name: over.type ?? "Bug" },
+    issuetype: over.typeId ? { id: over.typeId, name: over.type } : { name: over.type ?? "Bug" },
     labels: [],
     components: [{ name: "Google sync" }],
     versions: [{ name: "4.2" }],
@@ -25,8 +25,10 @@ const rawIssue = (id, key, over = {}) => ({
 });
 const v = (name, released) => ({ id: name, name, released, releaseDate: null });
 
-function jira({ issues, histories = {}, versions = [], issueErrors = [], changelogPages = 1 }) {
+function jira({ issues, histories = {}, versions = [], issueErrors = [], changelogPages = 1, issueTypes = null, statuses = null }) {
   return mockRequestJira(({ method, path, body }) => {
+    if (path === "/rest/api/3/status") return statuses ? response(200, statuses) : response(404, {});
+    if (path === "/rest/api/3/issuetype") return issueTypes ? response(200, issueTypes) : response(404, {});
     if (path === "/rest/api/3/issue/bulkfetch") {
       return response(200, { issues: issues.filter((i) => body.issueIdsOrKeys.includes(i.key)), issueErrors });
     }
@@ -63,9 +65,12 @@ test("one card: bulkfetch + changelog (merged fix version move) + nothing else",
     },
   });
   const world = await readerFor(mock).readWorld({ issueKeys: ["PLN-215", "PLN-7"], defectKeys: ["PLN-215"], versionNames: ["4.4"] });
-  assert.equal(mock.calls.length, 2);
-  assert.deepEqual(mock.calls[0].body.properties, ["knownIssue", "holdingUp"]);
-  assert.deepEqual(mock.calls[1].body.issueIdsOrKeys, ["1"], "Done non-defect issues need no changelog");
+  const lookups = new Set(["/rest/api/3/issuetype", "/rest/api/3/status"]);
+  const calls = mock.calls.filter((c) => !lookups.has(c.path));
+  assert.equal(mock.calls.length - calls.length, 2, "issue types and statuses are read once per invocation");
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].body.properties, ["knownIssue", "holdingUp"]);
+  assert.deepEqual(calls[1].body.issueIdsOrKeys, ["1"], "Done non-defect issues need no changelog");
   assert.deepEqual(world.issues["PLN-215"].changelog, [
     { field: "fixVersion", from: "4.3", to: "4.4", actor: "acc-sam", at: "2026-11-16T10:15:00Z" },
   ]);
@@ -120,4 +125,54 @@ test("a changelog failure makes the affected issues unreadable (fail closed)", a
   const world = await readerFor(mock).readWorld({ issueKeys: ["PLN-215"] });
   assert.deepEqual(world.unreadable, ["PLN-215"]);
   assert.equal(world.issues["PLN-215"], undefined);
+});
+
+test("a bug is recognised by its untranslated type, whatever the site language", async () => {
+  const mock = jira({
+    issues: [rawIssue("1", "PLN-6", { typeId: "10005", type: "Error" }), rawIssue("2", "PLN-7", { typeId: "10003", type: "Tarea", done: true })],
+    issueTypes: [
+      { id: "10005", name: "Error", untranslatedName: "Bug" },
+      { id: "10003", name: "Tarea", untranslatedName: "Task" },
+    ],
+  });
+  const reader = readerFor(mock);
+  const world = await reader.readWorld({ issueKeys: ["PLN-6", "PLN-7"], withChangelog: false });
+  assert.equal(world.issues["PLN-6"].isBug, true);
+  assert.equal(world.issues["PLN-7"].isBug, false);
+  await reader.readWorld({ issueKeys: ["PLN-6"], withChangelog: false });
+  assert.equal(mock.calls.filter((c) => c.path === "/rest/api/3/issuetype").length, 1, "cached per reader");
+});
+
+test("if issue types cannot be read, only the English name counts (never a crash)", async () => {
+  const mock = jira({ issues: [rawIssue("1", "PLN-6", { type: "Bug" }), rawIssue("2", "PLN-8", { typeId: "10005", type: "Error" })] });
+  const world = await readerFor(mock).readWorld({ issueKeys: ["PLN-6", "PLN-8"], withChangelog: false });
+  assert.equal(world.issues["PLN-6"].isBug, true);
+  assert.equal(world.issues["PLN-8"].isBug, false);
+});
+
+test("leaving a localized done status counts as leaving Done, with actor and time", async () => {
+  const mock = jira({
+    issues: [rawIssue("7", "PLN-1", { type: "Task" })],
+    statuses: [
+      { id: "10002", name: "Finalizada", statusCategory: { key: "done" } },
+      { id: "3", name: "En curso", statusCategory: { key: "indeterminate" } },
+    ],
+    histories: {
+      7: [
+        {
+          author: { accountId: "acc-eng" },
+          created: "2026-11-18T14:02:00.000+0000",
+          items: [{ fieldId: "status", from: "10002", fromString: "Finalizada", to: "3", toString: "En curso" }],
+        },
+      ],
+    },
+  });
+  const world = await readerFor(mock).readWorld({ issueKeys: ["PLN-1"], defectKeys: ["PLN-1"] });
+  assert.deepEqual(world.issues["PLN-1"].changelog, [
+    { field: "status", from: "Done", to: "En curso", actor: "acc-eng", at: "2026-11-18T14:02:00Z" },
+  ]);
+  const card = { defect: "PLN-9", owner: "a", withdrawn: false, restsOn: [{ kind: "done", key: "PLN-1" }] };
+  world.issues["PLN-9"] = { done: false, fixVersions: [], changelog: [] };
+  const r = evaluate(card, world, "2026-11-18T15:00:00Z");
+  assert.deepEqual(r.reasons, [{ code: "left-done", key: "PLN-1", actor: "acc-eng", at: "2026-11-18T14:02:00Z" }]);
 });

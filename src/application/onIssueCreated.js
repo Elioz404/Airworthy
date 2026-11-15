@@ -22,7 +22,7 @@ async function firstMatch({ appReader }, bug, candidates, now, outOfTime) {
 export function makeOnIssueCreated(ports) {
   const { appReader, repo, writer, clock, logger } = ports;
   return async function onIssueCreated(event) {
-    if (!event.isBug || event.selfGenerated) return { matched: null };
+    if (event.selfGenerated) return { matched: null };
     if (await repo.getMatch(event.key)) return { matched: null };
     const outOfTime = startBudget(clock);
     const now = clock.now();
