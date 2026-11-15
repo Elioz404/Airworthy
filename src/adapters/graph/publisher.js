@@ -229,6 +229,7 @@ export function makeGraphPublisher({ client, kvs, siteUrl, logger, now }) {
           written++;
         }
       }
+      if (written > 0) logger.info("graph.write.done", { count: written });
       // One code for every failed call of a pass with nothing written counts toward the pause.
       await notePass(conn, at, written > 0 ? null : codes.size === 1 ? [...codes][0] : "GRAPH_WRITE");
       return { written, failed };

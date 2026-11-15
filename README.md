@@ -337,8 +337,8 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Example project setup | Built; runs on a live site (2026-11-15). Needs a Jira admin |
 | Battery replay against naive rules (`npm run eval`) | Built: naive rule chain 1/7 (2/7 states only) · Airworthy 7/7 |
 | "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
-| Rovo agent (`get_known_issues`, `before_you_touch`) | Built, tested with fakes; to be run on a site with Rovo |
-| Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Built, tested with a fake graph client; connection checked on a live site: pending |
+| Rovo agent (`get_known_issues`, `before_you_touch`) | Runs on a live site with Rovo (2026-11-15): "Can I close PLN-1?" and "Which known issues are in 4.2?" answered from live data |
+| Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Connected and written on a live site (2026-11-15): the graph took all 4 documents of the example project. How fast they appear in Search and Rovo depends on Atlassian indexing |
 | Scan the last 30 days of changelog | Planned (layer 3) |
 
 ## Live-site log
