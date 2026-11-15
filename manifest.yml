@@ -2,7 +2,8 @@
 
 modules:
   # The card on any issue: the defect, an incoming matched bug, or an issue cards rest on
-  # (SPEC 2.1-2.3). Computed when it opens; "Check now" recomputes.
+  # (SPEC 2.1-2.3). Computed when it opens and when the issue changes in the same view
+  # (JIRA_ISSUE_CHANGED, focus fallback); "Check now" recomputes.
   jira:issueContext:
     - key: known-issue-context
       resource: card

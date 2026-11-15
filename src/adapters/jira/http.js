@@ -6,6 +6,13 @@ import { LIMITS } from "../../domain/constants.js";
 /** Forge asks the person to grant the app access by throwing this error from asUser calls. */
 export const CONSENT_ERROR = "NEEDS_AUTHENTICATION_ERR";
 export const isConsentError = (e) => e?.name === CONSENT_ERROR || e?.code === CONSENT_ERROR;
+const TIME_BUDGET = "time-budget";
+const isTimeBudget = (e) => e?.code === ERROR_CODES.UPSTREAM_UNAVAILABLE && e?.details?.reason === TIME_BUDGET;
+/**
+ * Errors a reader never turns into "unreadable": the consent prompt must reach Forge untouched,
+ * and a spent time budget must reach the job so it can pause and resume.
+ */
+export const mustPropagate = (e) => isConsentError(e) || isTimeBudget(e);
 
 const RETRYABLE = new Set([429, 503]);
 const MAX_RETRIES = 2;
@@ -48,7 +55,7 @@ export function makeHttp({
       init.body = JSON.stringify(body);
     }
     for (let attempt = 0; ; attempt++) {
-      if (remaining() <= 0) throw new AppError(ERROR_CODES.UPSTREAM_UNAVAILABLE, { reason: "time-budget" });
+      if (remaining() <= 0) throw new AppError(ERROR_CODES.UPSTREAM_UNAVAILABLE, { reason: TIME_BUDGET });
       let res;
       try {
         res = await requestJira(path, init);

@@ -1,12 +1,15 @@
 // Domain results -> structured view models. No strings: the UI renders them with
-// src/domain/text (SPEC 2), so the server never decides wording or time zones.
+// src/domain/text (SPEC 2), so the server never decides wording or time zones. Every card and
+// list carries `simulatedDays` (0 = real clock) so the UI can show the SIMULATED badge.
 import { COUNT_KEYS, decisionOptions, isClosed, STATES, SUPPORT_KINDS, zeroCounts } from "../domain/index.js";
 
 export const VIEW_KINDS = Object.freeze({ DEFECT: "defect", SUPPORT: "support", INCOMING: "incoming", NONE: "none" });
 
 const releasedIn = (world) => (name) => world.versions?.[name]?.released === true;
 
-const cardFields = (card, result) => ({
+const days = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
+
+const cardFields = (card, result, simulatedDays) => ({
   cardId: card.id,
   defect: card.defect,
   state: result.state,
@@ -18,12 +21,13 @@ const cardFields = (card, result) => ({
   owner: card.owner,
   ownerLabel: card.ownerLabel ?? null,
   restsOn: card.restsOn ?? [],
+  simulatedDays: days(simulatedDays),
 });
 
-export function defectView({ card, result, world, incomingCount, lastDecider, recomputed }) {
+export function defectView({ card, result, simulatedDays, world, incomingCount, lastDecider, recomputed }) {
   return {
     kind: VIEW_KINDS.DEFECT,
-    ...cardFields(card, result),
+    ...cardFields(card, result, simulatedDays),
     customerNote: card.customerNote ?? "",
     incomingCount,
     lastDecider: lastDecider ?? null,
@@ -33,8 +37,8 @@ export function defectView({ card, result, world, incomingCount, lastDecider, re
   };
 }
 
-export function incomingView({ card, result, summary }) {
-  return { kind: VIEW_KINDS.INCOMING, ...cardFields(card, result), summary };
+export function incomingView({ card, result, simulatedDays, summary }) {
+  return { kind: VIEW_KINDS.INCOMING, ...cardFields(card, result, simulatedDays), summary };
 }
 
 // Union of releases in natural order ("4.2" < "4.10"). The cards on one support can come from
@@ -72,6 +76,7 @@ export function supportView({ key, evaluated, world, now }) {
     releases: orderedReleases(holding.map((e) => e.card)),
     owners,
     evaluatedAt: now,
+    simulatedDays: Math.max(0, ...holding.map((e) => days(e.simulatedDays))),
   };
 }
 

@@ -27,6 +27,7 @@ test("Bring the fix forward: preview, then exactly one fix version write; card u
   assert.deepEqual(jiraWrites(jira), [{ type: "fixVersions", key: "PLN-215", remove: ["4.4"], add: ["4.3"] }]);
   assert.deepEqual((await repo.getCardByDefect("PLN-215")).restsOn, before.restsOn);
   assert.equal((await repo.lastDecision("c-PLN-215")).action, "bring-forward");
+  assert.equal("simulated" in (await repo.lastDecision("c-PLN-215")), false, "real clock: no simulated flag");
   assert.equal(done.card.state, "HOLDING");
   assert.ok(await repo.getIntent("PLN-215"), "app-assisted change is marked for the detector");
 });

@@ -53,12 +53,13 @@ export function makeReconcile(ports) {
       const start = i === cursor.project ? (cursor.card ?? 0) : 0;
       if (outOfTime()) return pause({ project: i, card: start });
       const cards = await repo.listProjectCards(projectIds[i]);
+      const inHand = new Map(cards.map((card) => [card.id, card])); // peers are not read again
       for (let c = start; c < cards.length; c += CHUNK) {
         if (outOfTime()) return pause({ project: i, card: c });
         const part = cards.slice(c, c + CHUNK);
         try {
           await repo.repairIndexes(part);
-          const { cards: peers, supportKeys } = await withPeers(repo, part);
+          const { cards: peers, supportKeys } = await withPeers(repo, part, inHand);
           await refreshCards(ports, peers, supportKeys, clock.now());
           refreshed += part.length;
         } catch (e) {

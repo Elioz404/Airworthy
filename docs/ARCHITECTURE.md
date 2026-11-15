@@ -112,7 +112,9 @@ src/
       CardHeader.jsx OwnerRow.jsx RestsOnRow.jsx ReasonList.jsx DecisionBar.jsx
       ConfirmStep.jsx          "Will change: ..." / "Will create: ..." preview
       ErrorState.jsx           "Can't check right now" + retry
-      useResolver.js           {data, error, loading, reload}; drops stale responses
+      useResolver.js           {data, error, loading, reload, refresh}; drops stale responses
+      useSameViewRefresh.js    card refetch on JIRA_ISSUE_CHANGED + focus fallback
+      refreshSchedule.js       debounce and minimum-interval rule; pure, node-testable
       format.js                HH:MM, MMM D (Intl.DateTimeFormat, viewer zone), fragments,
                                reason lines (SPEC 2.5, 2.6); pure, node-testable
       mount.jsx                ForgeReconciler.render boilerplate
@@ -162,6 +164,9 @@ listProjectVersions(projectId)  -> [{ name, released, releaseDate, order }]
   for triggers and the scheduled reconcile only. Jira enforces Browse permission on asUser
   reads; a 403/404 or a key missing from the response maps to `world.unreadable`, which the
   engine turns into CHECKING ("Can't check <K>"). Nothing read asApp is returned to a browser.
+  Two errors are never mapped to `unreadable`: Forge's `NEEDS_AUTHENTICATION_ERR` (from any
+  read, including the issue type and status lookups) propagates untouched so Jira shows its
+  "Allow access" prompt, and a spent time budget propagates so a job pauses and resumes.
 - Batching (SPEC 10.1, at most 3 calls for one card):
   1. `POST /rest/api/3/issue/bulkfetch` with `issueIdsOrKeys` (defect + every `done` key),
      `fields=status,fixVersions,issuetype,labels,components,versions,issuelinks,project`.
@@ -179,6 +184,14 @@ listProjectVersions(projectId)  -> [{ name, released, releaseDate, order }]
 - The release list reads all cards of the project in one repository query, takes the union of
   keys, and fetches them in chunks with at most 4 requests in flight; one versions read per
   project.
+- One reader per invocation, shared by every use case step of that invocation. It keeps what
+  it fetched (issues, changelogs, project versions, the issue type and status lookups), so the
+  chunks of a release or of the scheduled job fetch a shared support once. The lookups are
+  sent beside the first issue read. Every write goes through the writer, which tells the
+  readers: a fix version or link write drops the issue (the next read fetches it again), a
+  cache write updates the kept property. Cache writes run at most 4 at a time.
+- `test/application/callBudget.test.mjs` counts Jira calls, sequential round trips and storage
+  calls per use case through the real reader and writer; a change that adds calls fails it.
 
 ### 4.2 JiraWriter
 
@@ -213,6 +226,7 @@ use cases.
 | `event:<eventId>:<cardId>` | idempotency marker; pruned by the scheduled job after 30 days |
 | `intent:<defectKey>` | pending app-assisted write `{field, target, at}`, 120 s |
 | `settings:policy:<projectId>` | `{labels: [...], components: [...]}` per project, default `security`, `data-loss`; changed only with Administer project on that project |
+| `settings:clock:<projectId>` | `{days}` simulated days ("Advance clock"), 1 to 60; absent = real clock; changed only with Administer project on that project |
 | `reconcile:cursor`, `reconcile:pruned-at` | scheduled job position `{project, card}` and last daily prune |
 | `example:<projectId>` | ids of every item Setup created |
 
@@ -225,6 +239,16 @@ people; display names are rendered by UI Kit `User` at view time.
 
 - `Clock.now() -> ISO string`. Use cases never call `Date`. Tests and the battery runner use a
   manual clock.
+- `Clock.forProject(projectId, at?) -> {now, simulatedDays}`: the instant evaluation uses for one
+  project, `at` moved forward by that project's simulated days ("Advance clock", steps of 1, 7 or
+  14 days, at most 60). It is the only way an offset reaches `evaluate`, which still receives a
+  plain `now`; viewers, triggers and the reconcile all evaluate a card at its own project's
+  instant. The simulated instant only decides what is past due: `evaluatedAt` on results,
+  view models and properties, and timestamps (decision rows, matches, budgets) keep `now()`.
+  View models carry `simulatedDays` so every card and the release list show "SIMULATED +N
+  days"; property values computed while simulated carry `simulated: true`, and a decision
+  row written meanwhile carries `simulated: true` and `simulatedDays`. `forProject` is a
+  required member; the settings adapter (one per invocation) reads a project's days once.
 - `Logger.{debug,info,warn,error}(event, fields)`: JSON lines, level from a Forge variable
   (default `info`). Allowed fields: card ids, counts, durations, error codes, HTTP status.
   Never accountIds, summaries, customer notes or comment bodies.
@@ -288,7 +312,18 @@ against its schema -> call the use case -> return the envelope.
   no term proposals in the UI.
 - `useResolver(name, payload)` catches every rejection and envelope error and renders
   `ErrorState`; `reload()` is disabled while a request is in flight; stale responses are
-  ignored by a request counter. No endless spinner.
+  ignored by a request counter. No endless spinner. `refresh()` is the quiet variant: when
+  it fails and data is on screen, the data stays.
+- **Same-view refresh.** The card (all three variants) calls `useSameViewRefresh(refresh,
+  {issueId})`. It subscribes with `events.on("JIRA_ISSUE_CHANGED")` from `@forge/bridge`, the
+  frontend event Jira documents for issue view modules (payload `{issueId, projectId,
+  changes}`, sent up to a few seconds after the change); events for another issue are
+  ignored and a burst becomes one refetch after a 1.5 s debounce. Fallback, for a host that
+  does not deliver the event to a UI Kit panel: on `visibilitychange` (visible) or window
+  `focus` the card refetches, at most once every 30 s ("Check now" restarts that interval).
+  After the card refetched by other means ("Check now", a decision, "Own it") a pending
+  debounce is cancelled and issue events are ignored for 8 s, the echo of the app's own writes.
+  No polling. The timing rule lives in `refreshSchedule.js` and is unit-tested.
 - `KnownIssueCard` renders the three variants (defect, support, incoming) from the view model.
 - `format.js` renders SPEC 2.5/2.6 strings from structured data with `Intl.DateTimeFormat` in
   the viewer's time zone (from the product context; UTC in tests) and guards invalid dates.
@@ -384,4 +419,6 @@ Still to check on a live site (each has a fallback in SPEC):
 - the company-managed project template key used by "Set up example project", and whether
   project creation needs a scope beyond `manage:jira-project`;
 - `knownIssueState` / `holdingUpCount` JQL aliases end to end;
-- same-view refresh of the issue context after a transition (today: "Check now" recomputes).
+- same-view refresh of the issue context after a transition: whether `JIRA_ISSUE_CHANGED`
+  reaches the UI Kit `jira:issueContext` panel for a transition and a fix version edit, and
+  whether the focus fallback fires inside the panel frame ("Check now" stays as the manual path).

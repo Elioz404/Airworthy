@@ -28,6 +28,7 @@ export const KEYS = Object.freeze({
   event: (eventId, cardId) => safe(`event:${eventId}:${cardId}`),
   intent: (defectKey) => safe(`intent:${defectKey}`),
   policy: (projectId) => safe(`settings:policy:${projectId}`),
+  clockOffset: (projectId) => safe(`settings:clock:${projectId}`),
   example: (projectKey) => safe(`example:${projectKey}`),
   cursor: () => "reconcile:cursor",
   lastPrune: () => "reconcile:pruned-at",

@@ -99,3 +99,23 @@ test("events: updated:issue and released:version payloads map to domain events",
     at: "T",
   });
 });
+
+test("writer: every write reaches the readers of the same invocation", async () => {
+  const seen = [];
+  const reader = { forget: (keys) => seen.push(["forget", ...keys]), noteProperty: (key, p) => seen.push(["note", key, p]) };
+  const ok = mockRequestJira(() => response(204));
+  const w = makeJiraWriter({ userHttp: httpOf(ok), appHttp: httpOf(ok), readers: [reader] });
+  await w.setIssueProperty("PLN-215", "knownIssue", { hash: "h" });
+  await w.setFixVersions("PLN-215", { remove: [], add: ["4.3"] });
+  await w.addLink("PLN-300", "PLN-212");
+  await w.addComment("PLN-215", ["x"]);
+  const down = mockRequestJira(() => response(500, {}));
+  const failing = makeJiraWriter({ userHttp: httpOf(down), appHttp: httpOf(down), readers: [reader] });
+  await assert.rejects(failing.setIssueProperty("PLN-9", "knownIssue", {}));
+  assert.deepEqual(seen, [
+    ["note", "PLN-215", "knownIssue"],
+    ["forget", "PLN-215"],
+    ["forget", "PLN-300", "PLN-212"],
+    ["forget", "PLN-9"],
+  ]);
+});

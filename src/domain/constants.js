@@ -95,3 +95,7 @@ export const LIMITS = Object.freeze({
 export const DEFAULT_POLICY = Object.freeze({ labels: ["security", "data-loss"], components: [] });
 
 export const DAY_MS = 86_400_000;
+
+// "Advance clock" for the past-due example (SPEC 11): per-project simulated days, set from the
+// Setup tab in these steps only and never beyond MAX_DAYS in total.
+export const SIMULATED_CLOCK = Object.freeze({ STEPS_DAYS: Object.freeze([1, 7, 14]), MAX_DAYS: 60 });

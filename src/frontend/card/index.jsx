@@ -1,7 +1,9 @@
-// jira:issueContext entry: the card on any issue, computed when it opens (SPEC 10.1).
+// jira:issueContext entry: the card on any issue, computed when it opens (SPEC 10.1) and again
+// when the issue changes in the same view (useSameViewRefresh).
 import React from "react";
 import { Button, Spinner, Stack, Text, useProductContext } from "@forge/react";
 import { useResolver } from "../shared/useResolver.js";
+import { useSameViewRefresh } from "../shared/useSameViewRefresh.js";
 import { ErrorState } from "../shared/ErrorState.jsx";
 import { AsOf, DefectCard, IncomingCard, SupportCard } from "../shared/KnownIssueCard.jsx";
 import { OwnIt } from "./OwnIt.jsx";
@@ -10,8 +12,14 @@ import { mount } from "../shared/mount.jsx";
 const VARIANTS = { defect: DefectCard, support: SupportCard, incoming: IncomingCard };
 
 const App = () => {
-  const tz = useProductContext()?.timezone ?? "UTC";
-  const { data, error, loading, reload } = useResolver("getCard");
+  const context = useProductContext();
+  const tz = context?.timezone ?? "UTC";
+  const { data, error, loading, reload: fetchCard, refresh } = useResolver("getCard");
+  const ran = useSameViewRefresh(refresh, { issueId: context?.extension?.issue?.id });
+  const reload = () => {
+    ran();
+    return fetchCard();
+  };
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorState code={error} onRetry={reload} />;
   const footer = (

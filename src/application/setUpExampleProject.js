@@ -95,7 +95,7 @@ export function makeSetUpExampleProject(ports) {
     const manifest = { projectId: null, projectKey: null, issueIds: [], createdAt: now };
     const { project, keys } = await createItems(ports, ctx, now, manifest);
     const cards = exampleCards(project, keys, now);
-    for (const card of cards) await ports.repo.saveCard(card, null);
+    await ports.repo.saveCards(cards.map((card) => ({ card, previous: null })));
     await recordSetupMoves(ports.repo, project, keys, now);
     const all = await ports.repo.listProjectCards(project.id);
     await refreshCards(ports, all, [...new Set(all.flatMap(doneKeysOf))], ports.clock.now());

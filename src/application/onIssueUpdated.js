@@ -79,9 +79,8 @@ export function makeOnIssueUpdated(ports) {
     if (!moved && !event.statusChanged && event.addedFixVersions.length === 0) return { refreshed: 0 };
 
     const { cards, supportKeys } = await collectAffected(repo, [event.key]);
-    let unseen = 0;
-    for (const card of cards) if (await repo.markEvent(event.eventId, card.id, now)) unseen++;
-    if (unseen === 0) return { refreshed: 0 };
+    const unseen = await repo.markEvents(event.eventId, cards.map((c) => c.id), now);
+    if (unseen.length === 0) return { refreshed: 0 };
     const { evaluated } = await refreshCards(ports, cards, supportKeys, now);
     return { refreshed: evaluated.length };
   };

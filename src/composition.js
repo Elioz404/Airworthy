@@ -10,7 +10,7 @@ import { makePermissions } from "./adapters/jira/permissions.js";
 import { makeExampleGateway } from "./adapters/jira/exampleGateway.js";
 import { makeCardRepository } from "./adapters/kvs/cardRepository.js";
 import { makeSettings } from "./adapters/kvs/settings.js";
-import { systemClock } from "./adapters/clock.js";
+import { makeProjectClock, systemClock } from "./adapters/clock.js";
 import { makeLogger } from "./adapters/logger.js";
 import { mapIssueCreated, mapIssueUpdated, mapVersionReleased } from "./adapters/jira/eventMapper.js";
 
@@ -18,21 +18,31 @@ export const rootLogger = makeLogger({ level: process.env.LOG_LEVEL ?? "info" })
 export const systemNow = () => systemClock.now();
 export const eventMappers = Object.freeze({ mapIssueCreated, mapIssueUpdated, mapVersionReleased });
 
+/**
+ * The Jira readers and writer of one invocation. Both readers keep what they read for the rest
+ * of the invocation; every write tells them, so nothing read before a write is served after it.
+ */
+export function makeJiraPorts({ appHttp, userHttp, logger }) {
+  const appReader = makeJiraReader({ http: appHttp, logger });
+  const userReader = userHttp ? makeJiraReader({ http: userHttp, logger }) : null;
+  const readers = [appReader, userReader].filter(Boolean);
+  return { appReader, userReader, writer: makeJiraWriter({ userHttp, appHttp, readers }) };
+}
+
 export function buildPorts({ withUser }) {
   const logger = rootLogger;
   const appHttp = makeHttp({ requestJira: (path, init) => asApp().requestJira(path, init) });
   // Triggers and the scheduled job have no viewer: every asUser port is left out for them.
   const userHttp = withUser ? makeHttp({ requestJira: (path, init) => asUser().requestJira(path, init) }) : null;
+  const settings = makeSettings({ kvs });
   return {
     logger,
-    clock: systemClock,
-    appReader: makeJiraReader({ http: appHttp, logger }),
-    userReader: userHttp ? makeJiraReader({ http: userHttp, logger }) : null,
-    writer: makeJiraWriter({ userHttp, appHttp }),
+    clock: makeProjectClock({ base: systemClock, settings }),
+    ...makeJiraPorts({ appHttp, userHttp, logger }),
     permissions: userHttp ? makePermissions({ http: userHttp }) : null,
     example: userHttp ? makeExampleGateway({ http: userHttp, appHttp }) : null,
     repo: makeCardRepository({ kvs }),
-    settings: makeSettings({ kvs }),
+    settings,
   };
 }
 

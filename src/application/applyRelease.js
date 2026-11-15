@@ -27,14 +27,20 @@ export const growsWith = (release) => (card, result, world) => {
  */
 export async function applyRelease(ports, release, outOfTime) {
   const now = ports.clock.now();
-  const cards = (await ports.repo.listProjectCards(release.projectId)).filter((c) => !c.withdrawn);
+  const all = await ports.repo.listProjectCards(release.projectId);
+  // Every card of the project in its current form: peers grown in an earlier chunk are taken
+  // from here, neither read again nor grown twice.
+  const current = new Map(all.map((c) => [c.id, c]));
+  const cards = all.filter((c) => !c.withdrawn);
   let updated = 0;
   for (let offset = release.offset ?? 0; offset < cards.length; offset += LIMITS.TRIGGER_CARD_BATCH) {
     if (outOfTime()) return { updated, done: false, offset };
-    const part = cards.slice(offset, offset + LIMITS.TRIGGER_CARD_BATCH);
+    const part = cards.slice(offset, offset + LIMITS.TRIGGER_CARD_BATCH).map((c) => current.get(c.id));
     try {
-      const { cards: peers, supportKeys } = await withPeers(ports.repo, part);
-      updated += (await refreshCards(ports, peers, supportKeys, now, { update: growsWith(release) })).updated;
+      const { cards: peers, supportKeys } = await withPeers(ports.repo, part, current);
+      const refreshed = await refreshCards(ports, peers, supportKeys, now, { update: growsWith(release) });
+      for (const { card } of refreshed.evaluated) current.set(card.id, card);
+      updated += refreshed.updated;
     } catch (e) {
       if (isTimeBudgetError(e)) return { updated, done: false, offset };
       throw e;

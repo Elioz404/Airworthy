@@ -176,3 +176,86 @@ test("leaving a localized done status counts as leaving Done, with actor and tim
   const r = evaluate(card, world, "2026-11-18T15:00:00Z");
   assert.deepEqual(r.reasons, [{ code: "left-done", key: "PLN-1", actor: "acc-eng", at: "2026-11-18T14:02:00Z" }]);
 });
+
+test("one reader keeps what it read: the same issues are fetched once per invocation", async () => {
+  const mock = jira({ issues: [rawIssue("1", "PLN-215"), rawIssue("2", "PLN-7", { done: true, type: "Task" })] });
+  const reader = readerFor(mock);
+  const req = { issueKeys: ["PLN-215", "PLN-7"], defectKeys: ["PLN-215"] };
+  const first = await reader.readWorld(req);
+  const sent = mock.calls.length;
+  const again = await reader.readWorld(req);
+  assert.equal(mock.calls.length, sent, "nothing is fetched twice");
+  assert.deepEqual(again, first);
+  await reader.readWorld({ issueKeys: ["PLN-215", "PLN-300"], defectKeys: ["PLN-215"] });
+  const bulk = mock.calls.filter((c) => c.path === "/rest/api/3/issue/bulkfetch");
+  assert.deepEqual(bulk.at(-1).body.issueIdsOrKeys, ["PLN-300"], "only keys not read yet are fetched");
+});
+
+test("forget and noteProperty keep a write of the same invocation visible", async () => {
+  const mock = jira({ issues: [rawIssue("1", "PLN-215")] });
+  const reader = readerFor(mock);
+  const req = { issueKeys: ["PLN-215"], defectKeys: ["PLN-215"] };
+  await reader.readWorld(req);
+  reader.noteProperty("PLN-215", "knownIssue", { hash: "h1" });
+  const sent = mock.calls.length;
+  assert.deepEqual((await reader.readWorld(req)).issues["PLN-215"].properties.knownIssue, { hash: "h1" });
+  assert.equal(mock.calls.length, sent);
+  reader.forget(["PLN-215"]);
+  await reader.readWorld(req);
+  assert.deepEqual(
+    mock.calls.slice(sent).map((c) => c.path),
+    ["/rest/api/3/issue/bulkfetch", "/rest/api/3/changelog/bulkfetch"],
+    "a forgotten issue is fetched again with its changelog",
+  );
+});
+
+test("issue types and statuses are requested beside the first issue read, not after it", async () => {
+  const mock = jira({ issues: [rawIssue("1", "PLN-215")], issueTypes: [], statuses: [] });
+  await readerFor(mock).readWorld({ issueKeys: ["PLN-215"], defectKeys: ["PLN-215"] });
+  const paths = mock.calls.map((c) => c.path);
+  assert.equal(paths.at(-1), "/rest/api/3/changelog/bulkfetch");
+  assert.deepEqual(new Set(paths.slice(0, 3)), new Set(["/rest/api/3/issue/bulkfetch", "/rest/api/3/issuetype", "/rest/api/3/status"]));
+});
+
+test("project versions are read once per invocation and a failed read is tried again", async () => {
+  let fail = true;
+  const mock = mockRequestJira(({ path }) => {
+    if (path.startsWith("/rest/api/3/project/10001/version")) {
+      if (fail) return response(500, {});
+      return response(200, { values: [v("4.3", false)], isLast: true });
+    }
+    return response(404, {});
+  });
+  const reader = readerFor(mock);
+  await assert.rejects(reader.listProjectVersions("10001"));
+  fail = false;
+  assert.equal((await reader.listProjectVersions("10001")).length, 1);
+  await reader.listProjectVersions("10001");
+  assert.equal(mock.calls.length, 2);
+});
+
+const consentOn = (failing) =>
+  mockRequestJira(({ path }) => {
+    if (path.startsWith(failing)) {
+      const e = new Error("consent");
+      e.name = "NEEDS_AUTHENTICATION_ERR";
+      throw e;
+    }
+    if (path === "/rest/api/3/issue/bulkfetch") return response(200, { issues: [rawIssue("1", "PLN-1")] });
+    if (path === "/rest/api/3/changelog/bulkfetch") return response(200, { issueChangeLogs: [] });
+    return response(404, {});
+  });
+
+for (const failing of ["/rest/api/3/issue/bulkfetch", "/rest/api/3/changelog/bulkfetch", "/rest/api/3/issuetype", "/rest/api/3/status"]) {
+  test(`the consent error from ${failing} reaches the caller untouched`, async () => {
+    const reader = readerFor(consentOn(failing));
+    await assert.rejects(reader.readWorld({ issueKeys: ["PLN-1"], defectKeys: ["PLN-1"] }), { name: "NEEDS_AUTHENTICATION_ERR" });
+  });
+}
+
+test("a spent time budget is passed on, not counted as unreadable", async () => {
+  const mock = jira({ issues: [rawIssue("1", "PLN-1")] });
+  const http = makeHttp({ requestJira: mock.requestJira, sleep: noSleep, budgetMs: 0 });
+  const reader = makeJiraReader({ http, logger: silentLogger() });
+  await assert.rejects(reader.readWorld({ issueKeys: ["PLN-1"] }), (e) => e.details?.reason === "time-budget");
+});

@@ -1,7 +1,8 @@
 // The one card component (SPEC 2): defect, support and incoming variants from view models.
-// Amber = needs a decision, grey = closed, dashed = no owner yet, red only for errors.
+// Amber = needs a decision, grey = closed, dashed = no owner yet, red only for errors. While the
+// project's clock is moved forward ("Advance clock") every card opens with the SIMULATED badge.
 import React from "react";
-import { Box, Inline, Stack, Text, xcss } from "@forge/react";
+import { Box, Inline, Lozenge, Stack, Text, xcss } from "@forge/react";
 import { STATES } from "../../domain/constants.js";
 import {
   asOfText,
@@ -17,7 +18,7 @@ import {
   SUPPORT_FOOTER,
   supportHeaderText,
 } from "../../domain/text/cardLines.js";
-import { RECOMPUTED_TEXT } from "../../domain/text/actionLines.js";
+import { RECOMPUTED_TEXT, simulatedBadgeText } from "../../domain/text/actionLines.js";
 import { Parts } from "./Parts.jsx";
 import { DecisionBar } from "./DecisionBar.jsx";
 
@@ -44,16 +45,29 @@ const Subtle = ({ children }) => (
   </Text>
 );
 
-export const CardFrame = ({ state, children }) => (
+/** Shown whenever `days` > 0; renders nothing on the real clock. */
+export const SimulatedBadge = ({ days }) =>
+  days > 0 ? (
+    <Inline>
+      <Lozenge appearance="moved" isBold>
+        {simulatedBadgeText(days)}
+      </Lozenge>
+    </Inline>
+  ) : null;
+
+export const CardFrame = ({ state, simulatedDays, children }) => (
   <Box xcss={frame(state === STATES.NO_OWNER)}>
-    <Stack space="space.075">{children}</Stack>
+    <Stack space="space.075">
+      <SimulatedBadge days={simulatedDays} />
+      {children}
+    </Stack>
   </Box>
 );
 
 export const DefectCard = ({ vm, tz, footer, ownAction, onDecided }) => {
   const closed = vm.state === STATES.FIXED || vm.state === STATES.WITHDRAWN;
   return (
-    <CardFrame state={vm.state}>
+    <CardFrame state={vm.state} simulatedDays={vm.simulatedDays}>
       <Text weight="bold" color={HEADER_COLOR[vm.state]}>
         {headerText(vm, tz)}
       </Text>
@@ -73,7 +87,7 @@ export const DefectCard = ({ vm, tz, footer, ownAction, onDecided }) => {
 };
 
 export const SupportCard = ({ vm, footer }) => (
-  <CardFrame state={STATES.HOLDING}>
+  <CardFrame state={STATES.HOLDING} simulatedDays={vm.simulatedDays}>
     <Text weight="bold">{supportHeaderText(vm)}</Text>
     {vm.owners.length > 0 && <Parts parts={ownersParts(vm.owners)} />}
     <Text>{SUPPORT_FOOTER}</Text>
@@ -82,7 +96,7 @@ export const SupportCard = ({ vm, footer }) => (
 );
 
 export const IncomingCard = ({ vm, tz, footer }) => (
-  <CardFrame state={vm.state}>
+  <CardFrame state={vm.state} simulatedDays={vm.simulatedDays}>
     <Text weight="bold">{incomingHeaderText(vm)}</Text>
     <Parts parts={incomingLineParts(vm, tz)} color={HEADER_COLOR[vm.state]} />
     {footer}

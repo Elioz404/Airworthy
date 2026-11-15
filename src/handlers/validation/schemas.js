@@ -2,7 +2,7 @@
 // the cleaned value or throws INVALID_INPUT. Unknown fields are rejected, so a payload can never
 // carry an issue key, project or actor: those come from the Forge context only.
 import { AppError, ERROR_CODES } from "../../domain/errors.js";
-import { ACTIONS, DECISION_ACTIONS, LIMITS, SUPPORT_KINDS } from "../../domain/constants.js";
+import { ACTIONS, DECISION_ACTIONS, LIMITS, SIMULATED_CLOCK, SUPPORT_KINDS } from "../../domain/constants.js";
 import { isInstant, isIssueKey, isVersionName } from "./patterns.js";
 
 const fail = (field) => {
@@ -74,6 +74,16 @@ export const SCHEMAS = Object.freeze({
   confirm(p) {
     const v = onlyFields(p, ["confirm"]);
     return { confirm: bool(v.confirm, "confirm") };
+  },
+  // Exactly one of {advanceDays: an allowed step} or {reset: true}.
+  clock(p) {
+    const v = onlyFields(p, ["advanceDays", "reset"]);
+    if (v.reset !== undefined) {
+      if (v.reset !== true || v.advanceDays !== undefined) fail("reset");
+      return { reset: true };
+    }
+    if (!SIMULATED_CLOCK.STEPS_DAYS.includes(v.advanceDays)) fail("advanceDays");
+    return { advanceDays: v.advanceDays };
   },
   policy(p) {
     const v = onlyFields(p, ["labels", "components"]);

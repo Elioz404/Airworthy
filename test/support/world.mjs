@@ -2,6 +2,7 @@
 import { makeUseCases } from "../../src/application/index.js";
 import { makeCardRepository } from "../../src/adapters/kvs/cardRepository.js";
 import { makeSettings } from "../../src/adapters/kvs/settings.js";
+import { makeProjectClock } from "../../src/adapters/clock.js";
 import { makeMemoryKvs } from "./fakes/memoryKvs.mjs";
 import { makeFakeJira, manualClock, silentLogger } from "./fakes/fakeJira.mjs";
 
@@ -73,13 +74,17 @@ export const card = (defect, over = {}) => ({
   ...over,
 });
 
-/** Use cases wired to fakes: memory KVS behind the real repository, fake Jira, manual clock. */
+/**
+ * Use cases wired to fakes: memory KVS behind the real repository, fake Jira, a manual clock
+ * behind the real per-project clock (simulated days come from the real settings adapter).
+ */
 export async function setup({ cards = [], issues = plannerIssues(), versions = plannerVersions(), hidden = [] } = {}) {
   const jira = makeFakeJira({ issues, versions, projectVersions: { [PROJECT]: projectVersionList(versions) } });
   const kvs = makeMemoryKvs();
   const repo = makeCardRepository({ kvs });
   const settings = makeSettings({ kvs });
-  const clock = manualClock(NOW);
+  const manual = manualClock(NOW);
+  const clock = { ...makeProjectClock({ base: manual, settings }), set: manual.set };
   const logger = silentLogger();
   for (const c of cards) await repo.saveCard(c, null);
   const ports = {

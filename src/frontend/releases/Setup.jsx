@@ -1,9 +1,19 @@
-// Setup tab: example project, ship policy, "Why the name" (SPEC 8.5, 11.2).
+// Setup tab: example project, ship policy, "Advance clock", "Why the name" (SPEC 8.5, 11).
 import React, { useState } from "react";
-import { Button, ButtonGroup, Heading, Label, Spinner, Stack, Text, Textfield } from "@forge/react";
-import { cleanupResultText, exampleKeyTakenText, setupPreviewText } from "../../domain/text/actionLines.js";
+import { Button, ButtonGroup, Heading, Label, Spinner, Stack, Text, Textfield, useProductContext } from "@forge/react";
+import {
+  advanceStepText,
+  CLOCK_HELP_TEXT,
+  clockLimitText,
+  clockStatusText,
+  cleanupResultText,
+  exampleKeyTakenText,
+  FORBIDDEN_PROJECT_TEXT,
+  setupPreviewText,
+} from "../../domain/text/actionLines.js";
 import { call, useResolver } from "../shared/useResolver.js";
 import { ErrorState } from "../shared/ErrorState.jsx";
+import { SimulatedBadge } from "../shared/KnownIssueCard.jsx";
 
 const KEY_TAKEN = "example-key-taken";
 const setupErrorText = (error, example) => (error.reason === KEY_TAKEN ? exampleKeyTakenText(example.key) : undefined);
@@ -73,6 +83,42 @@ const Policy = ({ policy, onSaved }) => {
   );
 };
 
+const CLOCK_LIMIT = "simulated-limit";
+const clockErrorText = (error, clock) =>
+  error.code === "FORBIDDEN" ? FORBIDDEN_PROJECT_TEXT : error.reason === CLOCK_LIMIT ? clockLimitText(clock.maxDays) : undefined;
+
+// "Advance clock": evaluation of this project only moves forward; Reset goes back to real time.
+// The clock is kept per project, so the status line names the project it applies to.
+const AdvanceClock = ({ clock, onChanged }) => {
+  const projectKey = useProductContext()?.extension?.project?.key ?? null;
+  const [state, setState] = useState({ busy: false, error: null });
+  const change = async (payload) => {
+    setState({ busy: true, error: null });
+    const res = await call("advanceClock", payload);
+    setState({ busy: false, error: res.ok ? null : res.error });
+    if (res.ok) onChanged();
+  };
+  const days = clock.simulatedDays;
+  return (
+    <Stack space="space.100">
+      <SimulatedBadge days={days} />
+      <Text>{CLOCK_HELP_TEXT}</Text>
+      <Text weight="medium">{clockStatusText(days, projectKey)}</Text>
+      {state.error && <ErrorState code={state.error.code} text={clockErrorText(state.error, clock)} />}
+      <ButtonGroup>
+        {clock.steps.map((step) => (
+          <Button key={step} isDisabled={state.busy || days + step > clock.maxDays} onClick={() => change({ advanceDays: step })}>
+            {advanceStepText(step)}
+          </Button>
+        ))}
+        <Button appearance="subtle" isDisabled={state.busy || days === 0} onClick={() => change({ reset: true })}>
+          Reset
+        </Button>
+      </ButtonGroup>
+    </Stack>
+  );
+};
+
 export const Setup = () => {
   const { data, error, loading, reload } = useResolver("getSetup");
   if (loading && !data) return <Spinner />;
@@ -87,6 +133,10 @@ export const Setup = () => {
         Policy
       </Heading>
       <Policy policy={data.policy} onSaved={reload} />
+      <Heading as="h3" size="small">
+        Advance clock
+      </Heading>
+      <AdvanceClock clock={data.clock} onChanged={reload} />
       <Heading as="h3" size="small">
         Why the name
       </Heading>

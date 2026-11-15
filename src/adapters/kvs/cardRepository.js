@@ -13,6 +13,7 @@ const withoutId = (list, id) => list.filter((x) => x !== id);
 const uniq = (list) => [...new Set(list)];
 const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 const QUERY_PAGE = 100;
+const TX_OPS = 25; // operations per KVS transaction; one card's writes are never split
 const sameRelease = (a, b) => a.projectId === b.projectId && a.version === b.version;
 
 /** @param {{kvs: import('@forge/kvs').KvsImpl}} deps */
@@ -42,21 +43,30 @@ export function makeCardRepository({ kvs }) {
     return ids.map((id) => found.get(KEYS.card(id))).filter(Boolean);
   };
 
-  async function listIndexWrites(card, previous) {
-    const before = new Set(restKeysOf(previous));
+  const indexKeysOf = (card, previous) => [
+    ...uniq([...restKeysOf(previous), ...restKeysOf(card)]).map((k) => KEYS.restsOn(k)),
+    KEYS.byProject(card.projectId),
+    KEYS.projects(),
+  ];
+
+  /** Index writes for one card against `lists` (read once for a whole batch, kept current). */
+  function indexWrites(lists, card, previous) {
     const after = new Set(restKeysOf(card));
-    const touched = uniq([...before, ...after]).map((k) => [k, KEYS.restsOn(k)]);
-    const lists = await getLists([...touched.map(([, k]) => k), KEYS.byProject(card.projectId), KEYS.projects()]);
     const writes = [];
-    for (const [issueKey, storeKey] of touched) {
+    const put = (key, next) => {
+      lists.set(key, next);
+      writes.push([key, next]);
+    };
+    for (const issueKey of uniq([...restKeysOf(previous), ...after])) {
+      const storeKey = KEYS.restsOn(issueKey);
       const list = lists.get(storeKey);
       const next = after.has(issueKey) ? withId(list, card.id) : withoutId(list, card.id);
-      if (next.length !== list.length) writes.push([storeKey, next]);
+      if (next.length !== list.length) put(storeKey, next);
     }
     const projectList = lists.get(KEYS.byProject(card.projectId));
-    if (!projectList.includes(card.id)) writes.push([KEYS.byProject(card.projectId), withId(projectList, card.id)]);
+    if (!projectList.includes(card.id)) put(KEYS.byProject(card.projectId), withId(projectList, card.id));
     const projects = lists.get(KEYS.projects());
-    if (!projects.includes(card.projectId)) writes.push([KEYS.projects(), withId(projects, card.projectId)]);
+    if (!projects.includes(card.projectId)) put(KEYS.projects(), withId(projects, card.projectId));
     return writes;
   }
 
@@ -67,10 +77,36 @@ export function makeCardRepository({ kvs }) {
     await tx.execute();
   }
 
-  async function saveCard(card, previous = null) {
-    const indexWrites = await listIndexWrites(card, previous);
-    await commit([[KEYS.card(card.id), card], [KEYS.byDefect(card.defect), card.id], ...indexWrites]);
+  /**
+   * Commits groups of writes; each group stays inside one transaction, and small groups share
+   * one. A key written twice keeps its last value (lists are accumulated, so it holds both).
+   */
+  async function commitGroups(groups) {
+    let pending = new Map();
+    for (const group of groups) {
+      const fits = new Set([...pending.keys(), ...group.map(([k]) => k)]).size <= TX_OPS;
+      if (!fits && pending.size > 0) {
+        await commit([...pending]);
+        pending = new Map();
+      }
+      for (const [key, value] of group) pending.set(key, value);
+    }
+    if (pending.size > 0) await commit([...pending]);
   }
+
+  /** Card + indexes for many cards: one batched read of the index lists, few transactions. */
+  async function saveCards(entries) {
+    if (entries.length === 0) return;
+    const lists = await getLists(uniq(entries.flatMap(({ card, previous }) => indexKeysOf(card, previous ?? null))));
+    const groups = entries.map(({ card, previous }) => [
+      [KEYS.card(card.id), card],
+      [KEYS.byDefect(card.defect), card.id],
+      ...indexWrites(lists, card, previous ?? null),
+    ]);
+    await commitGroups(groups);
+  }
+
+  const saveCard = (card, previous = null) => saveCards([{ card, previous }]);
 
   /** Every {key, value} under a prefix, page by page. */
   async function listPrefix(prefix) {
@@ -98,6 +134,7 @@ export function makeCardRepository({ kvs }) {
       return id ? ((await kvs.get(KEYS.card(id))) ?? null) : null;
     },
     saveCard,
+    saveCards,
     async deleteCard(card) {
       const restKeys = restKeysOf(card).map((k) => KEYS.restsOn(k));
       const lists = await getLists([...restKeys, KEYS.byProject(card.projectId)]);
@@ -105,9 +142,13 @@ export function makeCardRepository({ kvs }) {
       await commit(sets, [KEYS.card(card.id), KEYS.byDefect(card.defect)]);
     },
     listCardsRestingOn: async (issueKey) => getCards(await getList(KEYS.restsOn(issueKey))),
-    async listCardsRestingOnAny(issueKeys) {
+    /** `known`: cards already in hand by id; only the others are read. */
+    async listCardsRestingOnAny(issueKeys, known = new Map()) {
+      if (issueKeys.length === 0) return [];
       const lists = await getLists(issueKeys.map((k) => KEYS.restsOn(k)));
-      return getCards(uniq([...lists.values()].flat()));
+      const ids = uniq([...lists.values()].flat());
+      const read = new Map((await getCards(ids.filter((id) => !known.has(id)))).map((c) => [c.id, c]));
+      return ids.map((id) => known.get(id) ?? read.get(id)).filter(Boolean);
     },
     listProjectCards: async (projectId) => getCards(await getList(KEYS.byProject(projectId))),
     listProjectIds: () => getList(KEYS.projects()),
@@ -182,6 +223,15 @@ export function makeCardRepository({ kvs }) {
       if ((await kvs.get(key)) !== undefined) return false;
       await kvs.set(key, { at });
       return true;
+    },
+    /** markEvent for many cards in one batched read; returns the ids not seen before. */
+    async markEvents(eventId, cardIds, at) {
+      const ids = uniq(cardIds);
+      if (ids.length === 0) return [];
+      const found = await getMany(ids.map((id) => KEYS.event(eventId, id)));
+      const unseen = ids.filter((id) => !found.has(KEYS.event(eventId, id)));
+      await commitGroups(unseen.map((id) => [[KEYS.event(eventId, id), { at }]]));
+      return unseen;
     },
     async pruneEventMarkers(olderThan) {
       const rows = await listPrefix(KEYS.eventPrefix());

@@ -41,10 +41,14 @@
  * @typedef {object} JiraReader  asUser for viewers, asApp for triggers and the scheduled job
  * @property {(req: {issueKeys:string[], defectKeys?:string[], versionNames?:string[],
  *   withChangelog?:boolean}) => Promise<World>} readWorld
- *   at most 3 Jira calls per chunk; unreadable keys are listed, never thrown;
+ *   at most 3 Jira calls per chunk; unreadable keys are listed, never thrown (only the consent
+ *   error and a spent time budget are thrown, so Forge can ask for access and a job can pause);
  *   `withChangelog: false` skips the changelog read (detection paths need no actor/at)
  * @property {(projectId:string) => Promise<(Version & {order:number})[]>} listProjectVersions
  * @property {(versionId:string) => Promise<Version|null>} getVersion  null when it cannot be read
+ *   One reader serves one invocation and fetches each issue, changelog and version list once.
+ * @property {(keys:string[]) => void} forget  drop what was read for these issues (after a write)
+ * @property {(key:string, propertyKey:string, value:object) => void} noteProperty  a property written
  */
 
 /**
@@ -69,9 +73,12 @@
  * @property {(id:string) => Promise<Card|null>} getCard
  * @property {(defectKey:string) => Promise<Card|null>} getCardByDefect
  * @property {(card:Card, previous?:Card|null) => Promise<void>} saveCard  card + indexes, one transaction
+ * @property {(entries:{card:Card, previous:Card|null}[]) => Promise<void>} saveCards  many cards, one
+ *   index read; each card's writes stay in one transaction
  * @property {(card:Card) => Promise<void>} deleteCard
  * @property {(issueKey:string) => Promise<Card[]>} listCardsRestingOn  defect or `done` key
- * @property {(issueKeys:string[]) => Promise<Card[]>} listCardsRestingOnAny  union, each card once
+ * @property {(issueKeys:string[], known?:Map<string,Card>) => Promise<Card[]>} listCardsRestingOnAny
+ *   union, each card once; cards in `known` are returned as given, not read again
  * @property {(projectId:string) => Promise<Card[]>} listProjectCards
  * @property {() => Promise<string[]>} listProjectIds
  * @property {(cards:Card[]) => Promise<number>} repairIndexes  re-saves cards whose indexes are missing
@@ -90,6 +97,7 @@
  * @property {(entry:PendingRelease) => Promise<void>} savePendingRelease  one per project + version
  * @property {(entry:PendingRelease) => Promise<void>} clearPendingRelease
  * @property {(eventId:string, cardId:string, at:string) => Promise<boolean>} markEvent  false if seen
+ * @property {(eventId:string, cardIds:string[], at:string) => Promise<string[]>} markEvents  ids not seen
  * @property {(olderThan:string) => Promise<number>} pruneEventMarkers
  * @property {(defectKey:string) => Promise<object|null>} getIntent
  * @property {(defectKey:string, intent:object) => Promise<void>} setIntent
@@ -101,6 +109,8 @@
  * @property {(projectId:string) => Promise<{labels:string[], components:string[]}>} getPolicy
  *   the project's ship policy, or the default one
  * @property {(projectId:string, policy:{labels:string[], components:string[]}) => Promise<void>} savePolicy
+ * @property {(projectId:string) => Promise<number>} getClockOffset  simulated days, 0 = real clock
+ * @property {(projectId:string, days:number) => Promise<void>} saveClockOffset  0 deletes
  * @property {(projectKey:string) => Promise<object|null>} getExample  example-project manifest
  * @property {(projectKey:string, manifest:object|null) => Promise<void>} saveExample  null deletes
  * @property {() => Promise<{project:number, card:number}|null>} getCursor  reconcile position
@@ -126,7 +136,11 @@
  */
 
 /**
- * @typedef {{now: () => string}} Clock
+ * @typedef {object} Clock
+ * @property {() => string} now  the real clock: timestamps, time budgets
+ * @property {(projectId:string, at?:string) => Promise<{now:string, simulatedDays:number}>} forProject
+ *   the instant evaluation uses for one project: `at` (default now()) moved forward by that
+ *   project's simulated days (one settings read per project per call).
  * @typedef {{debug:Function, info:Function, warn:Function, error:Function}} Logger
  *   (event:string, fields:object) - ids, counts, codes only; never names, notes or comment text
  */

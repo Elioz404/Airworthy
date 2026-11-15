@@ -20,12 +20,11 @@ const manyCards = (n, over = {}) => Array.from({ length: n }, (_, i) => card(`PL
 /** A clock that moves forward by `stepMs` every time it is read. */
 function tickingClock(clock, stepMs) {
   let ms = Date.parse(clock.now());
-  return {
-    now: () => {
-      ms += stepMs;
-      return new Date(ms).toISOString().replace(".000Z", "Z");
-    },
+  const now = () => {
+    ms += stepMs;
+    return new Date(ms).toISOString().replace(".000Z", "Z");
   };
+  return { now, forProject: (projectId, at = now()) => clock.forProject(projectId, at) };
 }
 
 async function runUntilDone(uc, max = 20) {

@@ -13,6 +13,7 @@ import { makeReconcile } from "./reconcile.js";
 import { makeSetUpExampleProject } from "./setUpExampleProject.js";
 import { makeCleanUpExample } from "./cleanUpExample.js";
 import { makeGetSetup, makeSavePolicy } from "./managePolicy.js";
+import { makeAdvanceClock } from "./simulatedClock.js";
 
 export function makeUseCases(ports) {
   return {
@@ -31,5 +32,6 @@ export function makeUseCases(ports) {
     cleanUpExample: makeCleanUpExample(ports),
     getSetup: makeGetSetup(ports),
     savePolicy: makeSavePolicy(ports),
+    advanceClock: makeAdvanceClock(ports),
   };
 }

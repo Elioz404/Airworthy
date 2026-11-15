@@ -5,11 +5,14 @@
 import { incomingCandidates, isClosed, matchIncoming, LIMITS, MATCHED_BY, PROPERTY_KEYS } from "../domain/index.js";
 import { startBudget } from "./budget.js";
 import { evaluateCards } from "./evaluation.js";
+import { timeFor } from "./projectTime.js";
 
-async function firstMatch({ appReader }, bug, candidates, now, outOfTime) {
+async function firstMatch(ports, bug, candidates, now, outOfTime) {
+  // Candidates are cards of the bug's project: one project instant for all of them.
+  const time = await timeFor(ports, [bug.projectId], now);
   for (let i = 0; i < candidates.length; i += LIMITS.TRIGGER_CARD_BATCH) {
     if (outOfTime()) return null;
-    const { world, evaluated } = await evaluateCards(appReader, candidates.slice(i, i + LIMITS.TRIGGER_CARD_BATCH), now);
+    const { world, evaluated } = await evaluateCards(ports.appReader, candidates.slice(i, i + LIMITS.TRIGGER_CARD_BATCH), time);
     const open = evaluated
       .filter(({ result }) => !isClosed(result.state))
       .map(({ card }) => ({ card, defectComponents: world.issues[card.defect]?.components ?? [] }));

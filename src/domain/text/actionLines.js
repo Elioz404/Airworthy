@@ -64,3 +64,18 @@ export function setupPreviewText(counts) {
 export const exampleKeyTakenText = (key) =>
   `A project with key ${key} already exists on this site. Rename or remove it, then set up the example again.`;
 export const cleanupResultText = (left) => (left === 0 ? "Nothing left behind" : `${left} example items could not be removed`);
+
+// "Advance clock" (SPEC 11): the badge every card and the release list show while a project's
+// clock is moved forward, and the Setup lines around the control.
+const days = (n) => `${n} day${n === 1 ? "" : "s"}`;
+export const simulatedBadgeText = (n) => `SIMULATED +${days(n)}`;
+export const advanceStepText = (n) => `+${days(n)}`;
+/** Names the project the clock belongs to (it is kept per project) when its key is known. */
+export const clockStatusText = (n, projectKey = null) => {
+  const subject = projectKey ? `This project (${projectKey})` : "This project";
+  return n > 0 ? `${subject} is evaluated ${days(n)} ahead of the real clock.` : `${subject} uses the real clock.`;
+};
+export const CLOCK_HELP_TEXT =
+  "Moves this project's clock forward to show what happens when a due date passes with nobody touching anything. Only evaluation moves: times written to Jira stay real.";
+export const clockLimitText = (max) => `The clock can't move more than ${days(max)} ahead. Reset it first.`;
+export const FORBIDDEN_PROJECT_TEXT = "You need Administer project permission on this project to change this.";

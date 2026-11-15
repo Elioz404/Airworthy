@@ -132,9 +132,19 @@ labels = airworthy-example
 - **Ship your own.** On any other open bug in PLN, use **"Ship as a known issue"**: the terms
   are proposed from its links and versions, you tick and confirm.
 
-Not available yet (planned): "Advance clock" for a simulated past-due date, and a Rovo agent
-answering "Can I close PLN-1?". A real due date passing is picked up by the five-minute
-reconcile with nobody touching anything ("Past due · &lt;date&gt;").
+- **Advance clock.** The clock is kept per project, so do this from PLN itself: open PLN →
+  **Known issues by release** → **Setup** → **Advance clock** and press **+14 days** twice (the
+  example's due date is 21 days after setup; best before step 5, while PLN-4 keeps its original
+  terms). The section reads "This project (PLN) is evaluated 28 days ahead of the real clock".
+  PLN-4 reads "Known issue in 4.2 · Needs a decision" and "Past due · &lt;date&gt;", and every
+  card and the release list of PLN show "SIMULATED +28 days". Only PLN's evaluation moves; times
+  written to Jira stay real. The `knownIssue` property carries `simulated: true`, so a JQL user
+  can tell, and a decision taken meanwhile is stored as made on a simulated state. Needs
+  Administer project on PLN. **Reset** goes back to the real clock.
+
+Not available yet (planned): a Rovo agent answering "Can I close PLN-1?". A real due date
+passing is picked up by the five-minute reconcile with nobody touching anything ("Past due ·
+&lt;date&gt;").
 
 ## Scopes and why
 
@@ -142,7 +152,7 @@ reconcile with nobody touching anything ("Past due · &lt;date&gt;").
 |---|---|
 | `read:jira-work` | Every card open, "Check now", the release list, the three event triggers and the five-minute reconcile: issues, changelogs, versions, links, your permissions |
 | `write:jira-work` | JQL cache properties; the "relates to" link on a matching bug; "Bring the fix forward" (fix version edit); "Keep, with new terms" and "Withdraw it" (one comment each); "Set up example project" / "Clean up example" (example issues) |
-| `storage:app` | Forge KVS: cards, decisions, matches, fix version moves, policy, the list of example items |
+| `storage:app` | Forge KVS: cards, decisions, matches, fix version moves, policy, simulated clock days, the list of example items |
 | `manage:jira-project` | "Set up example project" and "Clean up example" only: the example project, its versions and components |
 
 No `manage:jira-configuration`, no user-read scope, no external egress.

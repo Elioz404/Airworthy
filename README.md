@@ -60,6 +60,12 @@ keys in order: PLN-1 is the workaround task, PLN-2 to PLN-5 are the bugs. Short 
 | 4 | Move the workaround **PLN-1** out of Done | PLN-1: "3 known issues need a decision"; the bug from step 2: "Workaround not holding since HH:MM · escalate to Ana R." |
 | 5 | **Release 4.3**, then on PLN-4 press **"Keep, with new terms"** | PLN-2, PLN-3 and the step-2 bug: "Fixed in 4.3". PLN-4: "Needs a decision · also in 4.3", then "Holding" with you as owner |
 
+Optional, best before step 5 (cards still on the example's original due date):
+
+| Do this | You should see |
+|---|---|
+| Open **PLN** → **Known issues by release** → **Setup** → **Advance clock** (the clock is kept per project) → press **+14 days** twice (the example's due date is 21 days after setup) | Every card and the release list of that project show the **SIMULATED +28 days** badge; PLN-4 shows "Needs a decision" with "Past due · &lt;date&gt;", with nobody touching an issue. Its `knownIssue` property carries `simulated: true`. **Reset** goes back to the real clock |
+
 Setup → **"Clean up example"** removes everything it created: "Nothing left behind".
 
 ## How it uses connected context
@@ -210,10 +216,10 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Engine, detector, grouping, closure, incoming match, decisions, Own it, ship policy | Built, tested |
 | Card, ship modal, release list, Setup tab (UI Kit) | Built |
 | Triggers, five-minute reconcile, JQL aliases | Built; run on a live site (2026-11-15) |
-| Same-view refresh after a transition | **Pre-alpha**: today "Check now" recomputes |
+| Same-view refresh after a transition | Built (`JIRA_ISSUE_CHANGED` + focus fallback, debounced); to be checked on the live site. "Check now" still recomputes |
 | Example project setup | Built; runs on a live site (2026-11-15). Needs a Jira admin |
 | Battery replay against naive rules (`npm run eval`) | Planned |
-| "Advance clock" for the past-due demo | Planned |
+| "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
 | Rovo agent, Teamwork Graph connector | Planned (layer 2) |
 | Scan the last 30 days of changelog | Planned (layer 3) |
 

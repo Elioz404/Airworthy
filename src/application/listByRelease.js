@@ -4,6 +4,7 @@
 // project; `shown` and `total` tell the page when the list is partial.
 import { LIMITS } from "../domain/index.js";
 import { evaluateCards } from "./evaluation.js";
+import { timeFor } from "./projectTime.js";
 import { readMoveLog } from "./moveLog.js";
 import { releaseRows } from "./viewModels.js";
 
@@ -12,13 +13,13 @@ const newestFirst = (cards) => [...cards].sort((a, b) => (a.createdAt < b.create
 
 export function makeListByRelease(ports) {
   return async function listByRelease(_input, ctx) {
-    const now = ports.clock.now();
-    const all = await ports.repo.listProjectCards(ctx.projectId);
+    const [time, all] = await Promise.all([timeFor(ports, [ctx.projectId]), ports.repo.listProjectCards(ctx.projectId)]);
+    const { simulatedDays } = time.of(ctx.projectId);
     const cards = newestFirst(all).slice(0, LIMITS.RELEASE_LIST_CARDS);
     const [versions, moveLog, evaluatedSet] = await Promise.all([
       ports.userReader.listProjectVersions(ctx.projectId),
       readMoveLog(ports.repo, ctx.projectId),
-      cards.length ? evaluateCards(ports.userReader, cards, now) : { evaluated: [] },
+      cards.length ? evaluateCards(ports.userReader, cards, time) : { evaluated: [] },
     ]);
     const noOwner = new Set(evaluatedSet.evaluated.filter((e) => e.card.owner === null).map((e) => e.card.defect));
     return {
@@ -29,7 +30,8 @@ export function makeListByRelease(ports) {
         .map((e) => ({ ...e, noOwnerCount: e.keys.filter((k) => noOwner.has(k)).length })),
       shown: cards.length,
       total: all.length,
-      evaluatedAt: now,
+      evaluatedAt: time.real,
+      simulatedDays,
     };
   };
 }

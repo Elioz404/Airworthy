@@ -39,6 +39,6 @@ export function makeShipAsKnownIssue(ports) {
     if (existing && existing.id !== card.id) await ports.repo.deleteCard(existing);
     await ports.repo.saveCard(card, existing && existing.id === card.id ? existing : null);
     ports.logger.info("card.shipped", { cardId: card.id });
-    return viewDefectCard(ports, card, now);
+    return viewDefectCard(ports, card);
   };
 }

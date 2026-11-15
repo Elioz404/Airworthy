@@ -6,6 +6,7 @@ import { moveLogParts, releaseFooterText, releaseListPartialText, releaseRowText
 import { useResolver } from "../shared/useResolver.js";
 import { ErrorState } from "../shared/ErrorState.jsx";
 import { Parts } from "../shared/Parts.jsx";
+import { SimulatedBadge } from "../shared/KnownIssueCard.jsx";
 import { Setup } from "./Setup.jsx";
 import { mount } from "../shared/mount.jsx";
 
@@ -15,6 +16,7 @@ const ReleaseList = ({ tz }) => {
   if (error) return <ErrorState code={error} onRetry={reload} />;
   return (
     <Stack space="space.150">
+      <SimulatedBadge days={data.simulatedDays} />
       {data.rows.length === 0 ? (
         <Text>No known issues yet. Open a bug and use "Ship as a known issue".</Text>
       ) : (
