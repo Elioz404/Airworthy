@@ -198,6 +198,7 @@ permissions:
     - manage:jira-project # "Set up example project" / "Clean up example" only: versions, components
     - write:project:jira # granular, "Set up example project" / "Clean up example" only: create and delete the example project (Jira also requires the person to be a Jira admin)
     - read:project:jira # granular, required together with write:project:jira by the create-project endpoint
+    - delete:project:jira # granular, "Clean up example" only: delete the example project (Jira deletes its issues with it)
     # Teamwork Graph connector (module doc above): write and delete the card documents; read is
     # listed by the doc for every connector.
     - read:object:jira

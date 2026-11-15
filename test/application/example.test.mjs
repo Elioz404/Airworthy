@@ -225,7 +225,7 @@ test("clean up deletes the recorded ids, the project, and everything stored for 
   const cleaned = await env.uc.cleanUpExample({}, projectCtx());
   assert.equal(cleanupResultText(cleaned.left), "Nothing left behind");
   const deleted = env.ports.example.calls.filter(([t]) => t.startsWith("delete")).map(([, id]) => id);
-  assert.deepEqual(deleted, ["1001", "1002", "1003", "1004", "1005", EXAMPLE_ID], "exactly the recorded ids");
+  assert.deepEqual(deleted, [EXAMPLE_ID], "only the recorded project: Jira deletes its issues with it");
   assert.deepEqual(env.storedKeys(), before, "no card, index, decision, match, move row, release or setting is left");
   assert.equal((await env.uc.getSetup({}, projectCtx())).example.exists, false);
 });
@@ -377,8 +377,8 @@ test("an issue Jira created before the call ended is adopted on resume: keys fol
   assert.deepEqual(Object.keys(env.jira.state.issues).sort(), ["PLN-1", "PLN-2", "PLN-3", "PLN-4", "PLN-5"]);
   const cleaned = await env.uc.cleanUpExample({}, projectCtx());
   assert.equal(cleaned.left, 0);
-  const deleted = gw.calls.filter(([t]) => t === "delete-issue").map(([, id]) => id).sort();
-  assert.deepEqual(deleted, ["1001", "1002", "1003", "1004", "1005"], "the adopted issue is cleaned up too");
+  assert.equal(gw.calls.filter(([t]) => t === "delete-issue").length, 0, "issues go with the project");
+  assert.equal(gw.calls.filter(([t]) => t === "delete-project").length, 1, "the adopted project is deleted");
 });
 
 test("when an earlier attempt never created the project, the admin who resumes becomes its lead", async () => {

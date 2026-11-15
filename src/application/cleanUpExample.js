@@ -22,13 +22,17 @@ export function makeCleanUpExample(ports) {
     if (projectId && !(await permissions.canAdministerProject(projectId))) {
       throw new AppError(ERROR_CODES.FORBIDDEN);
     }
+    // Deleting the project deletes every issue in it, so per-issue deletes (which need the
+    // "Delete issues" project permission a Jira admin may not hold) run only without a project.
     const remaining = [];
-    for (const id of manifest.issueIds ?? []) {
-      try {
-        await example.deleteIssue(id);
-      } catch (e) {
-        logger.warn("example.delete.kept", { code: e.code });
-        remaining.push(id);
+    if (!projectId) {
+      for (const id of manifest.issueIds ?? []) {
+        try {
+          await example.deleteIssue(id);
+        } catch (e) {
+          logger.warn("example.delete.kept", { code: e.code });
+          remaining.push(id);
+        }
       }
     }
     let left = remaining.length;
@@ -41,9 +45,9 @@ export function makeCleanUpExample(ports) {
       try {
         await example.deleteProject(projectId);
       } catch (e) {
-        logger.warn("example.delete.kept", { code: e.code });
+        logger.warn("example.delete.kept", { code: e.code ?? e?.name ?? "INTERNAL" });
         projectLeft = true;
-        left += 1;
+        left += 1 + (manifest.issueIds?.length ?? 0);
       }
     }
     await settings.saveExample(
