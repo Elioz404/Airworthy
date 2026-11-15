@@ -50,8 +50,12 @@ export function makeRovoActions(buildUseCases, logger) {
       async (payload, context) => {
         let input = null;
         try {
-          const accountId = context?.accountId;
-          if (!isAccountId(accountId)) throw new AppError(ERROR_CODES.FORBIDDEN);
+          const accountId = context?.accountId ?? payload?.context?.accountId;
+          if (!isAccountId(accountId)) {
+            // Shape check only: field names, never values.
+            logger.warn(`rovo.context.${def.name}`, { reason: `ctx:${Object.keys(context ?? {}).join("|")};payload:${Object.keys(payload ?? {}).join("|")}`.slice(0, 200) });
+            throw new AppError(ERROR_CODES.FORBIDDEN, { reason: "no-account-id" });
+          }
           input = def.parse(payload);
           return await buildUseCases()[def.useCase](input, { accountId });
         } catch (e) {

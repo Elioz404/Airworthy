@@ -294,3 +294,11 @@ test("reader.findProject: asUser project read, hidden or missing is null", async
   assert.equal(await reader.findProject("SEC"), null);
   assert.equal(await reader.findProject("NOPE"), null);
 });
+
+test("live shape: Rovo puts the person's accountId inside payload.context", async () => {
+  const seen = [];
+  const actions = makeRovoActions(() => ({ beforeYouTouch: async (input, ctx) => (seen.push(ctx.accountId), { found: true }) }), silentLogger());
+  const out = await actions.beforeYouTouch({ issueKey: "PLN-1", context: { accountId: "557058:0f7e3c1a-1b2c-4d5e-8f90-123456789abc" } }, {});
+  assert.deepEqual(out, { found: true });
+  assert.deepEqual(seen, ["557058:0f7e3c1a-1b2c-4d5e-8f90-123456789abc"]);
+});
