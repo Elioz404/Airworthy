@@ -82,3 +82,10 @@ test("errors become envelopes; unexpected errors never leak details", async () =
     error: { code: "INTERNAL", reason: null },
   });
 });
+
+test("resolver rethrows a consent error instead of hiding it in an envelope", async () => {
+  const consent = Object.assign(new Error("needs consent"), { name: "NEEDS_AUTHENTICATION_ERR" });
+  const fns = makeResolverFunctions(() => ({ listByRelease: async () => { throw consent; } }), silentLogger);
+  const req = { context: { accountId: "557058:0f7e3c1a-1b2c-4d5e-8f90-123456789abc", extension: { project: { id: "10000" } } }, payload: {} };
+  await assert.rejects(fns.getReleaseList(req), (e) => e === consent);
+});

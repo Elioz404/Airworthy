@@ -39,9 +39,14 @@ export function toContext(context, needs) {
   return { accountId, issueKey: needs === ISSUE ? issueKey : undefined, projectId, timezone };
 }
 
-export function toErrorEnvelope(e, logger) {
-  if (isAppError(e)) return { ok: false, error: { code: e.code, reason: e.details?.reason ?? null } };
-  logger.error("resolver.unexpected", { code: ERROR_CODES.INTERNAL });
+export function toErrorEnvelope(e, logger, name = "unknown") {
+  // Let Forge turn a consent error into its native "Allow access" prompt.
+  if (e?.name === "NEEDS_AUTHENTICATION_ERR" || e?.code === "NEEDS_AUTHENTICATION_ERR") throw e;
+  if (isAppError(e)) {
+    logger.warn(`resolver.failed.${name}`, { code: e.code, reason: e.details?.reason ?? null, status: e.details?.status ?? null });
+    return { ok: false, error: { code: e.code, reason: e.details?.reason ?? null } };
+  }
+  logger.error(`resolver.unexpected.${name}`, { code: ERROR_CODES.INTERNAL, reason: e?.name ?? null });
   return { ok: false, error: { code: ERROR_CODES.INTERNAL, reason: null } };
 }
 
@@ -60,7 +65,7 @@ export function makeResolverFunctions(buildUseCases, logger) {
           const input = SCHEMAS[def.schema](req?.payload);
           return { ok: true, data: await buildUseCases()[def.useCase](input, ctx) };
         } catch (e) {
-          return toErrorEnvelope(e, logger);
+          return toErrorEnvelope(e, logger, name);
         }
       },
     ]),

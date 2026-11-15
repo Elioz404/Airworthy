@@ -61,3 +61,14 @@ test("204 and empty bodies return null", async () => {
   const { requestJira } = mockRequestJira(() => response(204));
   assert.equal(await makeHttp({ requestJira }).json(route`/x`), null);
 });
+
+test("a consent error from Forge is rethrown untouched so Jira can ask for access", async () => {
+  const consent = Object.assign(new Error("needs consent"), { name: "NEEDS_AUTHENTICATION_ERR" });
+  const http = makeHttp({ requestJira: async () => { throw consent; }, sleep: noSleep });
+  await assert.rejects(http.json(route`/rest/api/3/project`), (e) => e === consent);
+});
+
+test("other transport errors keep only the error class in the reason", async () => {
+  const http = makeHttp({ requestJira: async () => { throw new TypeError("socket hang up with details"); }, sleep: noSleep });
+  await assert.rejects(http.json(route`/rest/api/3/project`), (e) => e.details.reason === "network:TypeError");
+});

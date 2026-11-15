@@ -3,6 +3,10 @@
 import { AppError, ERROR_CODES } from "../../domain/errors.js";
 import { LIMITS } from "../../domain/constants.js";
 
+/** Forge asks the person to grant the app access by throwing this error from asUser calls. */
+export const CONSENT_ERROR = "NEEDS_AUTHENTICATION_ERR";
+export const isConsentError = (e) => e?.name === CONSENT_ERROR || e?.code === CONSENT_ERROR;
+
 const RETRYABLE = new Set([429, 503]);
 const MAX_RETRIES = 2;
 const DEFAULT_BACKOFF_MS = 1000;
@@ -48,8 +52,13 @@ export function makeHttp({
       let res;
       try {
         res = await requestJira(path, init);
-      } catch {
-        throw new AppError(ERROR_CODES.UPSTREAM_UNAVAILABLE, { reason: "network" });
+      } catch (err) {
+        // Consent prompts must reach the Forge platform untouched so Jira can show "Allow access".
+        if (isConsentError(err)) throw err;
+        // Forge throws (instead of returning a status) for missing scopes, consent and transport
+        // errors; keep only the error class so logs stay free of request data.
+        const kind = typeof err?.name === "string" ? err.name.slice(0, 60) : "Error";
+        throw new AppError(ERROR_CODES.UPSTREAM_UNAVAILABLE, { reason: `network:${kind}` });
       }
       if (res.ok) return res;
       const wait = retryAfterMs(res);
