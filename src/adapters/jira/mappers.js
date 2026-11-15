@@ -28,12 +28,22 @@ export const bugTypeIdsOf = (types) =>
   new Set((Array.isArray(types) ? types : []).filter((t) => String(t?.untranslatedName ?? t?.name ?? "").toLowerCase() === BUG_TYPE).map((t) => String(t.id)));
 const names = (list) => (Array.isArray(list) ? list.map((v) => v?.name).filter((n) => typeof n === "string") : []);
 
-// Jira writes "2026-11-16T10:15:00.000+0000"; the domain reads strict ISO with a zone.
+// Jira writes "2026-11-16T10:15:00.000+0000" in most payloads, but the changelog bulkfetch sends
+// epoch milliseconds. The domain reads strict ISO with a zone.
 export function normalizeInstant(s) {
-  if (typeof s !== "string") return null;
-  const d = new Date(s.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+  let d;
+  if (typeof s === "number" && Number.isFinite(s)) d = new Date(s);
+  else if (typeof s === "string") d = new Date(s.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+  else return null;
   return Number.isNaN(d.getTime()) ? null : d.toISOString().replace(".000Z", "Z");
 }
+
+/**
+ * Own string property of a changelog item, or null. A missing `toString` must never fall through
+ * to Object.prototype.toString (Jira omits the empty side of an item).
+ */
+export const itemText = (item, name) =>
+  item != null && Object.prototype.hasOwnProperty.call(item, name) && typeof item[name] === "string" ? item[name] : null;
 
 function mapLink(link, bugTypeIds) {
   const other = link?.inwardIssue ?? link?.outwardIssue;
@@ -96,10 +106,12 @@ export function mapHistory(history, doneStatusIds) {
   const removed = [];
   const added = [];
   for (const i of items) {
-    if (isStatusItem(i)) out.push({ field: "status", from: statusLabel(i.from, i.fromString, doneStatusIds), to: statusLabel(i.to, i.toString, doneStatusIds), actor, at });
+    if (isStatusItem(i)) out.push({ field: "status", from: statusLabel(i.from, itemText(i, "fromString"), doneStatusIds), to: statusLabel(i.to, itemText(i, "toString"), doneStatusIds), actor, at });
     else if (isFixItem(i)) {
-      if (i.fromString) removed.push(i.fromString);
-      if (i.toString) added.push(i.toString);
+      const from = itemText(i, "fromString");
+      const to = itemText(i, "toString");
+      if (from) removed.push(from);
+      if (to) added.push(to);
     }
   }
   const pairs = Math.max(removed.length, added.length);

@@ -1,6 +1,6 @@
 // Forge product events -> domain events. The event is only "something changed on K": use
 // cases re-read the issue before acting, so nothing here is trusted beyond the key and items.
-import { normalizeInstant } from "./mappers.js";
+import { itemText, normalizeInstant } from "./mappers.js";
 
 const isFixItem = (i) => i?.fieldId === "fixVersions" || i?.field === "Fix Version";
 const isStatusItem = (i) => i?.fieldId === "status" || i?.field === "status";
@@ -19,10 +19,10 @@ export function mapIssueUpdated(event, fallbackAt) {
     at: normalizeInstant(fields.updated) ?? fallbackAt,
     selfGenerated: event?.selfGenerated === true,
     statusChanged: items.some(isStatusItem),
-    removedFixVersions: fixItems.map((i) => i.fromString).filter(Boolean),
+    removedFixVersions: fixItems.map((i) => itemText(i, "fromString")).filter(Boolean),
     // name -> version id, so the detector can read just the removed versions
-    removedVersionIds: Object.fromEntries(fixItems.filter((i) => i.fromString && i.from).map((i) => [i.fromString, String(i.from)])),
-    addedFixVersions: fixItems.map((i) => i.toString).filter(Boolean),
+    removedVersionIds: Object.fromEntries(fixItems.filter((i) => itemText(i, "fromString") && i.from).map((i) => [itemText(i, "fromString"), String(i.from)])),
+    addedFixVersions: fixItems.map((i) => itemText(i, "toString")).filter(Boolean),
   };
 }
 

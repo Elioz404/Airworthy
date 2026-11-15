@@ -131,3 +131,20 @@ test("permissions: a Jira admin without the project role can administer the proj
   );
   assert.equal(await makePermissions({ http: makeHttp({ requestJira: neither.requestJira, sleep: noSleep }) }).canAdministerProject("10202"), false);
 });
+
+test("changelog bulkfetch payload as Jira sends it: epoch-ms time, missing toString", () => {
+  // Shape captured from a live site: `created` is a number and the removal item has no toString.
+  const history = {
+    author: { accountId: "acc-elioz" },
+    created: 1794716420020,
+    items: [
+      { field: "Fix Version", fieldId: "fixVersions", from: "10102", fromString: "4.3" },
+      { field: "Fix Version", fieldId: "fixVersions", to: "10103", toString: "4.4" },
+    ],
+  };
+  assert.deepEqual(mapHistory(history), [
+    { field: "fixVersion", from: "4.3", to: "4.4", actor: "acc-elioz", at: new Date(1794716420020).toISOString().replace(".000Z", "Z") },
+  ]);
+  assert.equal(normalizeInstant(1794716420020), new Date(1794716420020).toISOString().replace(".000Z", "Z"));
+  assert.equal(normalizeInstant(Number.NaN), null);
+});
