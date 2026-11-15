@@ -1,0 +1,42 @@
+{
+  "id": "S-005",
+  "title": "No owner while a support is missing",
+  "card": {
+    "defect": "PLN-215",
+    "owner": null,
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {
+        "kind": "done",
+        "key": "PLN-9"
+      },
+      {
+        "kind": "fixIn",
+        "version": "4.3"
+      }
+    ]
+  },
+  "world": {
+    "unreadable": [],
+    "issues": {
+      "PLN-215": {
+        "done": false,
+        "fixVersions": [
+          "4.3"
+        ],
+        "changelog": []
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": false
+      }
+    }
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "NO_OWNER",
+    "reasons": []
+  }
+}

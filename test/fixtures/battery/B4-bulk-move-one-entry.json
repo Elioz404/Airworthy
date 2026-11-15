@@ -1,0 +1,654 @@
+{
+  "id": "B-4",
+  "title": "Thirty issues moved out of a version right after its release",
+  "why_rules_fail": "A bulk move emits one issue-updated event per issue, so the 'fix version changed' rule runs 30 times and writes 30 audit lines (one comment or log row each), all saying the same thing: Sam moved it out of 4.3. A rule run only sees its own issue; it cannot know that 29 other runs belong to the same gesture, nor that the gesture is the release dialog moving unresolved work. Airworthy groups every move that removes 4.3 within 120 s of its release into one entry ('30 moved out of 4.3 by Sam at 16:00 · no owner yet' after step 2), whoever makes the move: another person moving PLN-332 out of 4.3 90 s after the release (step 3) joins that same entry, so the count stays 1. A later, unrelated move by someone else (step 4, half an hour on) opens a second entry.",
+  "initial": {
+    "cards": [],
+    "world": {
+      "issues": {
+        "PLN-301": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 301",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-302": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 302",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-303": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 303",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-304": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 304",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-305": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 305",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-306": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 306",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-307": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 307",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-308": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 308",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-309": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 309",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-310": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 310",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-311": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 311",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-312": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 312",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-313": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 313",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-314": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 314",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-315": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 315",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-316": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 316",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-317": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 317",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-318": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 318",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-319": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 319",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-320": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 320",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-321": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 321",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-322": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 322",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-323": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 323",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-324": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 324",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-325": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 325",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-326": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 326",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-327": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 327",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-328": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 328",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-329": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 329",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-330": {
+          "type": "bug",
+          "summary": "Unresolved sync issue 330",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-331": {
+          "type": "bug",
+          "summary": "Snooze ignored on mobile reminders",
+          "components": [
+            "Notifications"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.4"
+          ],
+          "changelog": [],
+          "links": []
+        },
+        "PLN-332": {
+          "type": "bug",
+          "summary": "Week view shows deleted occurrences",
+          "components": [
+            "Recurring events"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": []
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "release",
+        "eventId": "b4-e1",
+        "version": "4.3",
+        "actor": "acc-sam",
+        "at": "2026-11-20T16:00:00Z"
+      },
+      "expect": {
+        "auditEntries": 0,
+        "jqlNeedsDecisionCount": 0
+      }
+    },
+    {
+      "event": {
+        "type": "bulkMove",
+        "eventId": "b4-e2",
+        "keys": [
+          "PLN-301",
+          "PLN-302",
+          "PLN-303",
+          "PLN-304",
+          "PLN-305",
+          "PLN-306",
+          "PLN-307",
+          "PLN-308",
+          "PLN-309",
+          "PLN-310",
+          "PLN-311",
+          "PLN-312",
+          "PLN-313",
+          "PLN-314",
+          "PLN-315",
+          "PLN-316",
+          "PLN-317",
+          "PLN-318",
+          "PLN-319",
+          "PLN-320",
+          "PLN-321",
+          "PLN-322",
+          "PLN-323",
+          "PLN-324",
+          "PLN-325",
+          "PLN-326",
+          "PLN-327",
+          "PLN-328",
+          "PLN-329",
+          "PLN-330"
+        ],
+        "from": "4.3",
+        "to": "4.4",
+        "actor": "acc-sam",
+        "at": "2026-11-20T16:00:40Z"
+      },
+      "expect": {
+        "cards": {
+          "auto-PLN-301": {
+            "state": "NO_OWNER"
+          },
+          "auto-PLN-315": {
+            "state": "NO_OWNER"
+          },
+          "auto-PLN-330": {
+            "state": "NO_OWNER"
+          }
+        },
+        "auditEntries": 1,
+        "jqlNeedsDecisionCount": 0
+      }
+    },
+    {
+      "event": {
+        "type": "fixVersionChange",
+        "eventId": "b4-e4",
+        "key": "PLN-332",
+        "from": "4.3",
+        "to": "4.4",
+        "actor": "acc-dev",
+        "at": "2026-11-20T16:01:30Z"
+      },
+      "expect": {
+        "cards": {
+          "auto-PLN-332": {
+            "state": "NO_OWNER"
+          }
+        },
+        "auditEntries": 1,
+        "jqlNeedsDecisionCount": 0
+      }
+    },
+    {
+      "event": {
+        "type": "fixVersionChange",
+        "eventId": "b4-e3",
+        "key": "PLN-331",
+        "from": "4.4",
+        "to": null,
+        "actor": "acc-dev",
+        "at": "2026-11-20T16:30:00Z"
+      },
+      "expect": {
+        "cards": {
+          "auto-PLN-331": {
+            "state": "NO_OWNER"
+          }
+        },
+        "auditEntries": 2
+      }
+    }
+  ]
+}

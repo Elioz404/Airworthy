@@ -1,0 +1,51 @@
+{
+  "id": "S-028",
+  "title": "Workaround issue missing from the world",
+  "card": {
+    "defect": "PLN-215",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {
+        "kind": "done",
+        "key": "PLN-7"
+      },
+      {
+        "kind": "fixIn",
+        "version": "4.3"
+      },
+      {
+        "kind": "due",
+        "at": "2026-12-04T17:00:00Z"
+      }
+    ]
+  },
+  "world": {
+    "unreadable": [],
+    "issues": {
+      "PLN-215": {
+        "done": false,
+        "fixVersions": [
+          "4.3"
+        ],
+        "changelog": []
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": false
+      }
+    }
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "CHECKING",
+    "reasons": [
+      {
+        "code": "unreadable",
+        "key": "PLN-7"
+      }
+    ]
+  }
+}

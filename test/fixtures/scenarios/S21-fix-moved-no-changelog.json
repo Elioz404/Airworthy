@@ -1,0 +1,57 @@
+{
+  "id": "S-021",
+  "title": "Fix version missing with no changelog",
+  "card": {
+    "defect": "PLN-215",
+    "owner": "acc-luis",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {
+        "kind": "fixIn",
+        "version": "4.3"
+      }
+    ]
+  },
+  "world": {
+    "unreadable": [],
+    "issues": {
+      "PLN-215": {
+        "done": false,
+        "fixVersions": [
+          "4.4"
+        ],
+        "changelog": [
+          {
+            "field": "fixVersion",
+            "from": "4.2",
+            "to": "4.4",
+            "actor": "acc-sam",
+            "at": "2026-11-10T09:00:00Z"
+          }
+        ]
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": false
+      },
+      "4.4": {
+        "released": false
+      }
+    }
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "NEEDS_DECISION",
+    "reasons": [
+      {
+        "code": "fix-moved",
+        "from": "4.3",
+        "to": null,
+        "actor": null,
+        "at": null
+      }
+    ]
+  }
+}

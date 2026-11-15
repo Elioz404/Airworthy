@@ -1,0 +1,221 @@
+# Airworthy
+
+**Ship with known issues. Never with unmanaged ones.**
+
+A Forge app for Jira (Codegeist 2026, Apps for Software Teams). Confidence isn't zero known
+issues. It's zero unmanaged ones.
+
+> Status: **pre-alpha**. The layer-1 core is built and tested locally; platform behaviour on a
+> live site is still being checked (see [Status and roadmap](#status-and-roadmap)).
+
+## The problem
+
+Teams that ship weekly ship with known defects all the time. The release lead agrees that a bug
+can go out because a workaround task is in place, the fix is scheduled for the next version and
+there is a date. That agreement lives in a meeting or a comment. Then it quietly gives way:
+someone reopens the workaround task, the fix version slides from 4.3 to 4.4 during triage, the
+date goes by, or 4.3 ships without the fix. Nobody is told. Support keeps telling customers the
+old answer, and new bug reports about the same defect arrive as if nobody had ever seen it.
+The defect was never the real risk; the agreement breaking silently is.
+
+## What Airworthy does
+
+You ship a bug as a **known issue** with explicit terms: who owns it and what it rests on (an
+issue that must stay Done, a fix version, a due date). Airworthy then watches those terms in
+Jira itself and shows one card in three places:
+
+| Where | What it says (exact strings) |
+|---|---|
+| **On the defect** | "Known issue in 4.2 · Holding", "Owner: Ana R.", "Rests on: PLN-1 stays in Done · fix ships in 4.3 · due Dec 4", "Seen in 1 incoming bug", "as of 14:00" |
+| **On the work it rests on** | "Holding up 3 known issues in 4.1 and 4.2", "Moving this out of Done asks them to decide." |
+| **On every incoming matching bug** | "Known issue in 4.2 · Google sync duplicates events after token refresh", "Workaround in place (PLN-1) · Fix in 4.3, due Dec 4 · Owner: Ana R." |
+| **Project page "Known issues by release"** | "4.1 · 1 known issue · holding", "4.3 · upcoming · 1 with no owner yet", "as of HH:MM · computed when you open it" |
+
+When a term gives way, the card turns amber, reads "Needs a decision" and gives one line per
+reason, for example "Fix moved 4.3 → 4.4 by Sam at 14:02 · nobody decided". The owner picks
+"Bring the fix forward", "Keep, with new terms" or "Withdraw it"; each shows exactly what it
+will change ("Will change: PLN-4 Fix version 4.4 → 4.3") before it writes anything.
+
+Airworthy watches the agreement, not whether the workaround works. It never blocks a
+transition and never calls a release "fine".
+
+| State | Look |
+|---|---|
+| No owner yet | dashed border, "Own it" button |
+| Holding | neutral |
+| Needs a decision | amber (never red) |
+| Fixed in &lt;V&gt; / Withdrawn | grey, closed |
+| Can't check &lt;key&gt; | red is kept for this kind of error only |
+
+## Try it in 3 minutes
+
+Full walkthrough with every expected string: [JUDGES.md](JUDGES.md). Jira assigns the example's
+keys in order: PLN-1 is the workaround task, PLN-2 to PLN-5 are the bugs. Short version:
+
+| # | Do this | You should see |
+|---|---|---|
+| 1 | Any project page → **Known issues by release** → tab **Setup** → **"Set up example project"** → Confirm | Preview "Will create: 1 project, 4 versions, 5 issues". In the new project **Planner Web** (`PLN`): "4.1 · 1 known issue · holding", "4.2 · 2 known issues · holding", "4.3 · upcoming · 1 with no owner yet" |
+| 2 | Create a bug in PLN with component **Google sync** and Affects version **4.2** | On the new bug: "Known issue in 4.2 · Google sync duplicates events after token refresh". PLN-3 shows "Seen in 1 incoming bug" |
+| 3 | On **PLN-4**, change Fix version 4.3 → 4.4 | "Needs a decision" and "Fix moved 4.3 → 4.4 by &lt;you&gt; at HH:MM · nobody decided" |
+| 4 | Move the workaround **PLN-1** out of Done | PLN-1: "3 known issues need a decision"; the bug from step 2: "Workaround not holding since HH:MM · escalate to Ana R." |
+| 5 | **Release 4.3**, then on PLN-4 press **"Keep, with new terms"** | PLN-2, PLN-3 and the step-2 bug: "Fixed in 4.3". PLN-4: "Needs a decision · also in 4.3", then "Holding" with you as owner |
+
+Setup → **"Clean up example"** removes everything it created: "Nothing left behind".
+
+## How it uses connected context
+
+Everything Airworthy decides comes from data a team already keeps in Jira. Nothing is typed in
+twice and no keyword guessing creates a match.
+
+| Jira context | How Airworthy uses it |
+|---|---|
+| Issue status + changelog | "PLN-1 left Done · by &lt;actor&gt; at HH:MM": who moved it and when, read from the changelog |
+| Fix versions + changelog | Detects a fix version move, by whom, and groups bulk moves ("30 moved out of 4.3 by Sam at 14:02 · no owner yet") |
+| Project versions and release dates | Release state, "released without the fix", partial closure and "also in &lt;V&gt;" on release, proposed due date |
+| Issue links | Proposed terms (linked Done non-bug issues), explicit match of an incoming bug, a "relates to" link back to the defect |
+| Components + Affects versions | Structured match of an incoming bug (component AND affected version) |
+| Entity properties + JQL aliases | `knownIssueState`, `knownIssueRelease`, `holdingUpCount`, so `knownIssueState = "needs-decision"` works in any filter, board or dashboard |
+| Jira events + scheduled job | `created:issue`, `updated:issue`, `released:version` and a five-minute reconcile keep the JQL cache current, including a due date passing with nobody touching anything |
+
+**Planned, not built:** a Rovo agent with read-only actions ("Can I close PLN-1?") and a
+Teamwork Graph connector that publishes each known issue as a linked object. Both are layer 2
+and off the judge path.
+
+## Architecture
+
+Clean architecture with the dependency rule enforced by a script (`npm run check:layers`).
+Details, data shapes and the call budget: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Behaviour is pinned by the frozen fixtures in [test/fixtures/](test/fixtures/).
+
+```
+src/frontend      UI Kit views (card, ship modal, release list + Setup). Wording applied here.
+src/handlers      Thin Forge glue: context -> validate payload -> one use case -> envelope
+src/application   Use cases (ship, decide, own it, list, triggers, reconcile, example setup)
+src/domain        Pure functions: evaluate, detector, grouping, matching, text rules. No I/O.
+src/ports         JSDoc contracts: JiraReader, JiraWriter, CardRepository, Clock, Permissions
+src/adapters      Jira REST (asUser / asApp), Forge KVS, clock, logger
+src/composition.js  The only place adapters are wired to use cases
+```
+
+| Module | Purpose |
+|---|---|
+| `jira:issueContext` | The card on the defect, the issue it rests on, or an incoming bug |
+| `jira:issueAction` | "Ship as a known issue" with proposed terms |
+| `jira:projectPage` | "Known issues by release" and the Setup tab |
+| `jira:entityProperty` | JQL aliases over the cached properties |
+| `trigger` (`ignoreSelf: true`) | Issue created / updated, version released |
+| `scheduledTrigger` (five minutes) | Reconcile caches, past-due states, index repair |
+
+## Why it's deterministic
+
+- **One pure function.** Every state comes from `evaluate(card, world, now)`: no network, no
+  clock, no randomness. Same inputs, same output byte for byte, including a SHA-256 hash of
+  everything it read.
+- **Computed when you open it.** Each card is evaluated on open from a fresh read of Jira, in
+  one world read per card. Stored values are only a cache for JQL; they are never fed back into
+  `evaluate`. If a stored value disagrees, it is rewritten and the card says
+  "Recomputed: the stored state didn't match".
+- **Every state shows its time.** "as of HH:MM" on every computed view.
+- **Events only keep the cache current.** What a person sees never depends on event latency;
+  repeated event ids are ignored and app-originated changes are filtered out.
+- **No guessing.** An incoming bug matches only by explicit link, or by component plus affected
+  version. Ties go to the explicit link, then the lowest defect number.
+- **Never blocks.** No validators, no workflow rules.
+
+## How it's tested
+
+`npm test` (`node --test`) on Node 24: **237 tests, 0 failing** (233 test cases in 18 test
+files; `node --test` also loads the 4 test-support modules as files).
+
+| Suite | Count | What it covers |
+|---|---|---|
+| Frozen scenarios (`test/fixtures/scenarios/`) | 37 | 36 hand-written JSON cases covering every state and every reason line, plus a non-empty check |
+| Held-out scenarios (`test/fixtures/held-out/`) | 11 | 10 edge cases written separately from the engine, plus a non-empty check |
+| Property tests (fast-check) | 14 | Determinism, purity, state precedence, reason order, hashing; 500 runs each, 2000 for the oracle |
+| Engine hardening | 15 | Golden hashes, canonical JSON, malformed instants, host time zone independence, unknown supports read as unreadable |
+| Domain rules | 7 | Proposed due date, "Keep" prefill, policy, match ordering, grouping, at most two Jira writes per decision, text rules |
+| Application use cases (fakes) | 74 | Card views, decisions, Own it, ship + per-project policy, incoming match and restricted defects, silent moves and grouping, release closure, reconcile, setup, payload validation, permission denial, failed writes, bounded work on large projects (resumable cursor, batched storage reads, deferred releases, concurrent moves) |
+| Adapters (captured REST payloads) | 19 | Bulkfetch chunking, changelog paging, 403 → unreadable, retries with Retry-After, path-safe routes, identity per write |
+| Fixture structure | 56 | Every scenario and battery file is well formed |
+
+Fixtures under `test/fixtures/` are frozen with SHA-256 before the engine is written and are
+never edited to fit the code (`npm run verify:frozen`, 57 files). The 7 system battery cases
+(`test/fixtures/battery/`) are structurally checked today; replaying them against five naive
+event-driven rules is planned (see roadmap), so no score is claimed yet.
+
+```
+npm run check   # verify:frozen + lint:vocab + check:layers + npm test (also runs in CI)
+```
+
+## Security and permissions
+
+| Scope | Used by |
+|---|---|
+| `read:jira-work` | Every card open, "Check now", the release list, the three event triggers and the five-minute reconcile (issues, changelogs, versions, links, `mypermissions`) |
+| `write:jira-work` | JQL cache properties; the "relates to" link on an incoming bug; "Bring the fix forward" (fix version edit); "Keep, with new terms" and "Withdraw it" (one comment each); "Set up example project" / "Clean up example" (example issues) |
+| `storage:app` | Forge KVS: cards, decisions, matches, move log, ship policy, example manifest |
+| `manage:jira-project` | "Set up example project" and "Clean up example" only: the example project, its versions and components |
+
+Not requested: `manage:jira-configuration`, `read:jira-user`, any Confluence scope, any
+external egress. The app talks to Jira only.
+
+- **Least identity.** Anything a person could do themselves runs `asUser`, so Jira enforces
+  their own rights (Edit issues, Add comments, Administer project). Only cache writes, the
+  incoming link and trigger reads run `asApp`.
+- **Server-side checks.** Decisions need Edit issues on the defect; Setup, Clean up and the
+  policy need Administer project. The ship policy (default labels `security`, `data-loss`) is
+  stored per project, so an admin of one project can never loosen another's, and it is
+  enforced in the use case, not only by a disabled button: "Can't be shipped as a known issue
+  under your policy."
+- **No metadata leaks through matches.** An incoming bug is matched asApp, but its card is
+  rendered only when the viewer can read the defect it points to; otherwise the viewer sees
+  nothing about it.
+- **Validated input.** Every resolver has a schema; identity comes from the Forge context,
+  never the payload. REST paths are built with `route` and refuse path manipulation; storage
+  keys must match an allow-list pattern.
+- **Unreadable is never Holding.** An issue the viewer cannot read makes the card "Can't check &lt;key&gt;",
+  never "Holding", and leaks no key or summary.
+- **No leaks.** Errors return a code only; stack traces stay in the logs. Other 4xx are never retried;
+  429 and 503 are retried up to twice, honouring Retry-After within the time budget. A failed write leaves the card unchanged.
+
+## Install (judges)
+
+**Install link: TODO** (added after the production deploy).
+
+1. Open the install link and pick your Jira Cloud site (you need to be a site admin; the
+   example setup creates a project).
+2. Open any company-managed project → **Apps** → **Known issues by release** → **Setup**.
+3. Follow [JUDGES.md](JUDGES.md).
+
+## Local development
+
+Requires Node 24 and the Forge CLI.
+
+```
+npm ci
+npm run check        # frozen fixtures, vocabulary lint, layer check, all tests
+npm test             # node --test
+forge lint
+forge deploy         # to your own development environment
+forge install        # on your own development site
+```
+
+Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Status and roadmap
+
+| Item | Status |
+|---|---|
+| Engine, detector, grouping, closure, incoming match, decisions, Own it, ship policy | Built, tested |
+| Card, ship modal, release list, Setup tab (UI Kit) | Built |
+| Triggers, five-minute reconcile, JQL aliases | Built; **pre-alpha**: payload field names, `ignoreSelf` and the aliases still being checked on a live site |
+| Same-view refresh after a transition | **Pre-alpha**: today "Check now" recomputes |
+| Example project setup | Built; **pre-alpha**: project template and create rights still being checked on a live site |
+| Battery replay against naive rules (`npm run eval`) | Planned |
+| "Advance clock" for the past-due demo | Planned |
+| Rovo agent, Teamwork Graph connector | Planned (layer 2) |
+| Scan the last 30 days of changelog | Planned (layer 3) |
+
+## License
+
+[MIT](LICENSE)

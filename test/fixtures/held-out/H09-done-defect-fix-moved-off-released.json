@@ -1,0 +1,32 @@
+{
+  "id": "H-09",
+  "title": "Defect done, fix moved off a version that has since released; new fix version not released: not fixed, only fix-moved",
+  "card": {
+    "defect": "PLN-309",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "done", "key": "PLN-7"},
+      {"kind": "fixIn", "version": "4.3"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-7": {"done": true, "fixVersions": [], "changelog": []},
+      "PLN-309": {"done": true, "fixVersions": ["4.4"], "changelog": [
+        {"field": "fixVersion", "from": "4.3", "to": "4.4", "actor": "acc-sam", "at": "2026-11-16T10:15:00Z"},
+        {"field": "status", "from": "In Progress", "to": "Done", "actor": "acc-luis", "at": "2026-11-17T10:00:00Z"}
+      ]}
+    },
+    "versions": {"4.3": {"released": true}, "4.4": {"released": false}},
+    "unreadable": []
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "NEEDS_DECISION",
+    "reasons": [
+      {"code": "fix-moved", "from": "4.3", "to": "4.4", "actor": "acc-sam", "at": "2026-11-16T10:15:00Z"}
+    ]
+  }
+}

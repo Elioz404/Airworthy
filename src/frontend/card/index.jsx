@@ -1,0 +1,36 @@
+// jira:issueContext entry: the card on any issue, computed when it opens (SPEC 10.1).
+import React from "react";
+import { Button, Spinner, Stack, Text, useProductContext } from "@forge/react";
+import { useResolver } from "../shared/useResolver.js";
+import { ErrorState } from "../shared/ErrorState.jsx";
+import { AsOf, DefectCard, IncomingCard, SupportCard } from "../shared/KnownIssueCard.jsx";
+import { OwnIt } from "./OwnIt.jsx";
+import { mount } from "../shared/mount.jsx";
+
+const VARIANTS = { defect: DefectCard, support: SupportCard, incoming: IncomingCard };
+
+const App = () => {
+  const tz = useProductContext()?.timezone ?? "UTC";
+  const { data, error, loading, reload } = useResolver("getCard");
+  if (loading && !data) return <Spinner />;
+  if (error) return <ErrorState code={error} onRetry={reload} />;
+  const footer = (
+    <AsOf at={data.evaluatedAt} tz={tz}>
+      <Button spacing="compact" appearance="subtle" isDisabled={loading} onClick={reload}>
+        Check now
+      </Button>
+    </AsOf>
+  );
+  const Variant = VARIANTS[data.kind];
+  if (!Variant) {
+    return (
+      <Stack space="space.075">
+        <Text>Not a known issue. Use "Ship as a known issue" in the issue menu to make it one.</Text>
+        {footer}
+      </Stack>
+    );
+  }
+  return <Variant vm={data} tz={tz} footer={footer} onDecided={reload} ownAction={<OwnIt tz={tz} onDone={reload} />} />;
+};
+
+mount(App);

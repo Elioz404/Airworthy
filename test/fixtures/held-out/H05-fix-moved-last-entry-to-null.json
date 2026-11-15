@@ -1,0 +1,41 @@
+{
+  "id": "H-05",
+  "title": "Fix version moved several times; the last entry leaving the supported version removed it; due exactly now; reasons follow support order",
+  "card": {
+    "defect": "PLN-305",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "due", "at": "2026-12-04T17:00:00Z"},
+      {"kind": "fixIn", "version": "4.3"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-305": {"done": false, "fixVersions": ["4.6"], "changelog": [
+        {"field": "fixVersion", "from": "4.3", "to": "4.4", "actor": "acc-sam", "at": "2026-11-16T10:15:00Z"},
+        {"field": "fixVersion", "from": "4.4", "to": "4.5", "actor": "acc-sam", "at": "2026-11-17T10:15:00Z"},
+        {"field": "fixVersion", "from": "4.5", "to": "4.3", "actor": "acc-ana", "at": "2026-11-18T10:15:00Z"},
+        {"field": "status", "from": "Open", "to": "In Progress", "actor": "acc-dev", "at": "2026-11-19T08:00:00Z"},
+        {"field": "fixVersion", "from": "4.3", "to": null, "actor": "acc-lee", "at": "2026-11-20T12:00:00Z"},
+        {"field": "fixVersion", "from": null, "to": "4.6", "actor": "acc-lee", "at": "2026-11-20T12:01:00Z"}
+      ]}
+    },
+    "versions": {
+      "4.3": {"released": false},
+      "4.4": {"released": false},
+      "4.5": {"released": false},
+      "4.6": {"released": false}
+    },
+    "unreadable": []
+  },
+  "now": "2026-12-04T17:00:00Z",
+  "expect": {
+    "state": "NEEDS_DECISION",
+    "reasons": [
+      {"code": "past-due", "at": "2026-12-04T17:00:00Z"},
+      {"code": "fix-moved", "from": "4.3", "to": null, "actor": "acc-lee", "at": "2026-11-20T12:00:00Z"}
+    ]
+  }
+}

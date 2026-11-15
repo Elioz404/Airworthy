@@ -1,0 +1,111 @@
+# Airworthy - Forge manifest (layer 1 core). Layout: docs/ARCHITECTURE.md.
+
+modules:
+  # The card on any issue: the defect, an incoming matched bug, or an issue cards rest on
+  # (SPEC 2.1-2.3). Computed when it opens; "Check now" recomputes.
+  jira:issueContext:
+    - key: known-issue-context
+      resource: card
+      render: native
+      resolver:
+        function: resolver
+      title: Known issue
+      label: Known issue
+
+  # Opens in a modal from the issue "..." menu (SPEC 8.5).
+  jira:issueAction:
+    - key: ship-as-known-issue
+      resource: ship
+      render: native
+      resolver:
+        function: resolver
+      title: Ship as a known issue
+      viewportSize: medium
+
+  # Release list + Setup tab (SPEC 2.4, 11.2).
+  jira:projectPage:
+    - key: known-issues-by-release
+      resource: releases
+      render: native
+      resolver:
+        function: resolver
+      title: Known issues by release
+
+  # JQL aliases over the cached issue properties (SPEC 10.2). One module per property key.
+  jira:entityProperty:
+    - key: known-issue-property
+      entityType: issue
+      propertyKey: knownIssue
+      values:
+        - path: state
+          type: string
+          searchAlias: knownIssueState
+        - path: release
+          type: string
+          searchAlias: knownIssueRelease
+    - key: holding-up-property
+      entityType: issue
+      propertyKey: holdingUp
+      values:
+        - path: holdingUpCount
+          type: number
+          searchAlias: holdingUpCount
+
+  # Triggers only persist and propagate (SPEC 10.1); app-originated events are ignored.
+  trigger:
+    - key: on-issue-created
+      function: on-issue-created-fn
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
+    - key: on-issue-updated
+      function: on-issue-updated-fn
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: on-version-released
+      function: on-version-released-fn
+      events:
+        - avi:jira:released:version
+      filter:
+        ignoreSelf: true
+
+  # Reconcile caches, past-due states with no human event, index repair (SPEC 10.3).
+  scheduledTrigger:
+    - key: reconcile-schedule
+      function: reconcile-fn
+      interval: fiveMinute
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-issue-created-fn
+      handler: index.onIssueCreated
+    - key: on-issue-updated-fn
+      handler: index.onIssueUpdated
+    - key: on-version-released-fn
+      handler: index.onVersionReleased
+    - key: reconcile-fn
+      handler: index.reconcile
+
+resources:
+  - key: card
+    path: src/frontend/card/index.jsx
+  - key: ship
+    path: src/frontend/ship/index.jsx
+  - key: releases
+    path: src/frontend/releases/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work # issue + changelog bulkfetch, project versions, mypermissions; all three events
+    - write:jira-work # entity properties, "relates to" links, decision comments, fix version edits, example issues
+    - storage:app # Forge KVS: cards, indexes, decisions, policy, example manifest
+    - manage:jira-project # "Set up example project" / "Clean up example" only: project, versions, components
+
+app:
+  id: ari:cloud:ecosystem::app/181ef1e9-eb91-4c4c-8b78-0dbf19b05f4f
+  runtime:
+    name: nodejs24.x

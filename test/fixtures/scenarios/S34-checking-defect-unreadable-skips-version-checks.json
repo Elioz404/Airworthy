@@ -1,0 +1,46 @@
+{
+  "id": "S-034",
+  "title": "Defect unreadable and its fix version unreadable too",
+  "card": {
+    "defect": "PLN-215",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {
+        "kind": "fixIn",
+        "version": "4.3"
+      }
+    ]
+  },
+  "world": {
+    "unreadable": [
+      "PLN-215",
+      "4.3"
+    ],
+    "issues": {
+      "PLN-215": {
+        "done": false,
+        "fixVersions": [
+          "4.3"
+        ],
+        "changelog": []
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": true
+      }
+    }
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "CHECKING",
+    "reasons": [
+      {
+        "code": "unreadable",
+        "key": "PLN-215"
+      }
+    ]
+  }
+}

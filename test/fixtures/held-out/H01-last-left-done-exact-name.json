@@ -1,0 +1,36 @@
+{
+  "id": "H-01",
+  "title": "Workaround left Done twice; only the last exit with the exact name Done counts; unreadable defect without fixIn does not force checking",
+  "card": {
+    "defect": "PLN-301",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "done", "key": "PLN-7"},
+      {"kind": "due", "at": "2026-12-20T17:00:00Z"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-7": {"done": false, "fixVersions": [], "changelog": [
+        {"field": "status", "from": "Open", "to": "Done", "actor": "acc-dev", "at": "2026-11-10T09:00:00Z"},
+        {"field": "status", "from": "Done", "to": "In Progress", "actor": "acc-ana", "at": "2026-11-12T09:00:00Z"},
+        {"field": "status", "from": "In Progress", "to": "Done", "actor": "acc-ana", "at": "2026-11-13T09:00:00Z"},
+        {"field": "status", "from": "Done", "to": "Reopened", "actor": "acc-sam", "at": "2026-11-15T11:30:00Z"},
+        {"field": "status", "from": "Reopened", "to": "done", "actor": "acc-luis", "at": "2026-11-16T08:00:00Z"},
+        {"field": "status", "from": "done", "to": "Blocked", "actor": "acc-luis", "at": "2026-11-17T08:00:00Z"}
+      ]},
+      "PLN-301": {"done": false, "fixVersions": ["4.3"], "changelog": []}
+    },
+    "versions": {"4.3": {"released": false}},
+    "unreadable": ["PLN-301"]
+  },
+  "now": "2026-11-18T09:00:00Z",
+  "expect": {
+    "state": "NEEDS_DECISION",
+    "reasons": [
+      {"code": "left-done", "key": "PLN-7", "actor": "acc-sam", "at": "2026-11-15T11:30:00Z"}
+    ]
+  }
+}

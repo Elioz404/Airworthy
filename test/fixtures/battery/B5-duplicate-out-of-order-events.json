@@ -1,0 +1,316 @@
+{
+  "id": "B-5",
+  "title": "Duplicated and out-of-order events",
+  "why_rules_fail": "PLN-7 leaves Done and comes back within the same second (steps 1-2); fed in arrival order, the chain gets both steps right. Then the webhook for 'left Done' is delivered again (step 3): the rule runs again and writes needs-decision on both bugs while PLN-7 sits in Done. A late fix-version event (step 4, stamped 14:01:30 but delivered after 14:02:05) and its repeat (step 5) each add an audit line, so the chain logs two moves where there was one. The repeated 'Done' delivery (step 6) then sets both bugs back to holding, erasing the flag the 'fix version changed' rule wrote on PLN-215, so the chain ends with 0 needing a decision instead of 1. On a real site the two same-second runs of steps 1-2 can also finish in either order, so the stored value is whichever write lands last; the eval does not model that race. Rules have no event id to drop repeats and no single function to recompute from. Airworthy ignores a repeated eventId entirely and re-evaluates from the world, so the result is the same however often or late the events arrive.",
+  "initial": {
+    "cards": [
+      {
+        "id": "c-212",
+        "defect": "PLN-212",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-215",
+        "defect": "PLN-215",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      }
+    ],
+    "world": {
+      "issues": {
+        "PLN-7": {
+          "type": "task",
+          "summary": "Sync retry job deduplicates and re-sends failed deliveries",
+          "done": true,
+          "fixVersions": [],
+          "changelog": [],
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [],
+          "links": []
+        },
+        "PLN-212": {
+          "type": "bug",
+          "summary": "Google sync duplicates events after token refresh",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-215": {
+          "type": "bug",
+          "summary": "Outlook invites re-sent after sync retry",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b5-e1",
+        "key": "PLN-7",
+        "to": "In Progress",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:02:05Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:05Z"
+              }
+            ]
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:05Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 2
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b5-e2",
+        "key": "PLN-7",
+        "to": "Done",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:02:05Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "HOLDING"
+          }
+        },
+        "jqlNeedsDecisionCount": 0
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b5-e1",
+        "key": "PLN-7",
+        "to": "In Progress",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:02:05Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "HOLDING"
+          }
+        },
+        "jqlNeedsDecisionCount": 0,
+        "holdingUp": {
+          "PLN-7": 2
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "fixVersionChange",
+        "eventId": "b5-e3",
+        "key": "PLN-215",
+        "from": "4.3",
+        "to": "4.4",
+        "actor": "acc-sam",
+        "at": "2026-11-18T14:01:30Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-18T14:01:30Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "auditEntries": 1
+      }
+    },
+    {
+      "event": {
+        "type": "fixVersionChange",
+        "eventId": "b5-e3",
+        "key": "PLN-215",
+        "from": "4.3",
+        "to": "4.4",
+        "actor": "acc-sam",
+        "at": "2026-11-18T14:01:30Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-18T14:01:30Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "auditEntries": 1
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b5-e2",
+        "key": "PLN-7",
+        "to": "Done",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:02:05Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-18T14:01:30Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "holdingUp": {
+          "PLN-7": 2
+        },
+        "auditEntries": 1
+      }
+    }
+  ]
+}

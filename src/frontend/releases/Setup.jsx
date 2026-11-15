@@ -1,0 +1,100 @@
+// Setup tab: example project, ship policy, "Why the name" (SPEC 8.5, 11.2).
+import React, { useState } from "react";
+import { Button, ButtonGroup, Heading, Label, Spinner, Stack, Text, Textfield } from "@forge/react";
+import { cleanupResultText, exampleKeyTakenText, setupPreviewText } from "../../domain/text/actionLines.js";
+import { call, useResolver } from "../shared/useResolver.js";
+import { ErrorState } from "../shared/ErrorState.jsx";
+
+const KEY_TAKEN = "example-key-taken";
+const setupErrorText = (error, example) => (error.reason === KEY_TAKEN ? exampleKeyTakenText(example.key) : undefined);
+
+const splitList = (text) => text.split(",").map((s) => s.trim()).filter(Boolean);
+
+const ExampleProject = ({ example, onChanged }) => {
+  const [step, setStep] = useState({ kind: "idle" });
+  const run = async (name, payload, done) => {
+    setStep({ kind: "busy" });
+    const res = await call(name, payload);
+    if (!res.ok) return setStep({ kind: "error", code: res.error.code, text: setupErrorText(res.error, example) });
+    setStep(done(res.data));
+    onChanged();
+  };
+  if (step.kind === "busy") return <Spinner />;
+  return (
+    <Stack space="space.100">
+      {step.kind === "error" && <ErrorState code={step.code} text={step.text} />}
+      {step.kind === "result" && <Text>{step.text}</Text>}
+      {step.kind === "preview" ? (
+        <Stack space="space.075">
+          <Text weight="medium">{setupPreviewText(example.counts)}</Text>
+          <ButtonGroup>
+            <Button appearance="primary" onClick={() => run("setUpExampleProject", { confirm: true }, () => ({ kind: "idle" }))}>
+              Confirm
+            </Button>
+            <Button appearance="subtle" onClick={() => setStep({ kind: "idle" })}>
+              Cancel
+            </Button>
+          </ButtonGroup>
+        </Stack>
+      ) : example.exists ? (
+        <Button onClick={() => run("cleanUpExample", {}, (d) => ({ kind: "result", text: cleanupResultText(d.left) }))}>Clean up example</Button>
+      ) : (
+        <Button appearance="primary" onClick={() => setStep({ kind: "preview" })}>
+          Set up example project
+        </Button>
+      )}
+    </Stack>
+  );
+};
+
+const Policy = ({ policy, onSaved }) => {
+  const [labels, setLabels] = useState(policy.labels.join(", "));
+  const [components, setComponents] = useState(policy.components.join(", "));
+  const [state, setState] = useState({ busy: false, error: null, saved: false });
+  const save = async () => {
+    setState({ busy: true, error: null, saved: false });
+    const res = await call("savePolicy", { labels: splitList(labels), components: splitList(components) });
+    setState({ busy: false, error: res.ok ? null : res.error.code, saved: res.ok });
+    if (res.ok) onSaved();
+  };
+  return (
+    <Stack space="space.100">
+      <Text>Labels and components that can't be shipped as a known issue in this project.</Text>
+      <Label labelFor="policy-labels">Labels (comma separated)</Label>
+      <Textfield id="policy-labels" value={labels} onChange={(e) => setLabels(e.target.value)} />
+      <Label labelFor="policy-components">Components (comma separated)</Label>
+      <Textfield id="policy-components" value={components} onChange={(e) => setComponents(e.target.value)} />
+      {state.error && <ErrorState code={state.error} />}
+      {state.saved && <Text size="small">Saved.</Text>}
+      <Button isDisabled={state.busy} onClick={save}>
+        Save policy
+      </Button>
+    </Stack>
+  );
+};
+
+export const Setup = () => {
+  const { data, error, loading, reload } = useResolver("getSetup");
+  if (loading && !data) return <Spinner />;
+  if (error) return <ErrorState code={error} onRetry={reload} />;
+  return (
+    <Stack space="space.200">
+      <Heading as="h3" size="small">
+        Example project
+      </Heading>
+      <ExampleProject example={data.example} onChanged={reload} />
+      <Heading as="h3" size="small">
+        Policy
+      </Heading>
+      <Policy policy={data.policy} onSaved={reload} />
+      <Heading as="h3" size="small">
+        Why the name
+      </Heading>
+      <Text>
+        An aircraft can fly with a known defect when the defect is written down, has an owner and stays inside agreed
+        limits. Airworthy brings that habit to software releases: ship with known issues, never with unmanaged ones. It
+        watches the agreement in Jira, not whether the workaround works.
+      </Text>
+    </Stack>
+  );
+};

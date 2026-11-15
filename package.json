@@ -1,0 +1,29 @@
+{
+  "name": "airworthy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ship with known issues. Never with unmanaged ones.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test",
+    "lint:vocab": "node scripts/lint-vocab.mjs",
+    "verify:frozen": "node scripts/verify-frozen.mjs",
+    "check:layers": "node scripts/check-layers.mjs",
+    "check": "npm run verify:frozen && npm run lint:vocab && npm run check:layers && npm test"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.0",
+    "@forge/bridge": "^7.3.0",
+    "@forge/kvs": "^2.1.0",
+    "@forge/react": "^12.5.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "H-07",
+  "title": "Unreadable keys mixed with real reasons: all reasons kept in support order, a repeated unreadable key listed once",
+  "card": {
+    "defect": "PLN-307",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "done", "key": "PLN-7"},
+      {"kind": "fixIn", "version": "4.3"},
+      {"kind": "done", "key": "PLN-9"},
+      {"kind": "due", "at": "2026-11-19T17:00:00Z"},
+      {"kind": "done", "key": "PLN-9"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-7": {"done": false, "fixVersions": [], "changelog": [
+        {"field": "status", "from": "Done", "to": "In Progress", "actor": "acc-dev", "at": "2026-11-18T14:02:00Z"}
+      ]},
+      "PLN-9": {"done": true, "fixVersions": [], "changelog": []},
+      "PLN-307": {"done": false, "fixVersions": ["4.4"], "changelog": [
+        {"field": "fixVersion", "from": "4.3", "to": "4.4", "actor": "acc-sam", "at": "2026-11-16T10:15:00Z"}
+      ]}
+    },
+    "versions": {"4.4": {"released": false}},
+    "unreadable": ["PLN-9"]
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "CHECKING",
+    "reasons": [
+      {"code": "left-done", "key": "PLN-7", "actor": "acc-dev", "at": "2026-11-18T14:02:00Z"},
+      {"code": "fix-moved", "from": "4.3", "to": "4.4", "actor": "acc-sam", "at": "2026-11-16T10:15:00Z"},
+      {"code": "unreadable", "key": "4.3"},
+      {"code": "unreadable", "key": "PLN-9"},
+      {"code": "past-due", "at": "2026-11-19T17:00:00Z"}
+    ]
+  }
+}

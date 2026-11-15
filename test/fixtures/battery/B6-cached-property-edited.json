@@ -1,0 +1,244 @@
+{
+  "id": "B-6",
+  "title": "Someone edits the cached property by REST",
+  "why_rules_fail": "Anyone with edit rights can PUT an issue property through the REST API. That write fires no status or fix-version event, so no rule in the chain runs, and the stored value is what JQL and every dashboard read from then on: after step 2 the JQL count reads 2 (PLN-212 shown as needing a decision while it holds), after step 3 it reads 1 only by coincidence (both bugs show the wrong state), and PLN-7 never shows what it holds up (0, not 2), with or without the step-4 edit. The chain treats its own last write as the truth. Airworthy treats the property as a cache: every read re-evaluates, compares the hash, and rewrites the property, so after each step the stored state equals the computed one ('Recomputed: the stored state didn't match').",
+  "initial": {
+    "cards": [
+      {
+        "id": "c-212",
+        "defect": "PLN-212",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-215",
+        "defect": "PLN-215",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      }
+    ],
+    "world": {
+      "issues": {
+        "PLN-7": {
+          "type": "task",
+          "summary": "Sync retry job deduplicates and re-sends failed deliveries",
+          "done": true,
+          "fixVersions": [],
+          "changelog": [],
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [],
+          "links": []
+        },
+        "PLN-212": {
+          "type": "bug",
+          "summary": "Google sync duplicates events after token refresh",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-215": {
+          "type": "bug",
+          "summary": "Outlook invites re-sent after sync retry",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.4"
+          ],
+          "changelog": [
+            {
+              "field": "fixVersion",
+              "from": "4.3",
+              "to": "4.4",
+              "actor": "acc-sam",
+              "at": "2026-11-17T10:15:00Z"
+            }
+          ],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "clockAdvance",
+        "to": "2026-11-18T14:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-17T10:15:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1
+      }
+    },
+    {
+      "event": {
+        "type": "propertyTamper",
+        "eventId": "b6-e1",
+        "key": "PLN-212",
+        "property": "knownIssue",
+        "value": {
+          "state": "needs-decision",
+          "evaluatedAt": "2026-11-18T14:00:00Z",
+          "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "at": "2026-11-18T15:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          }
+        },
+        "jqlNeedsDecisionCount": 1
+      }
+    },
+    {
+      "event": {
+        "type": "propertyTamper",
+        "eventId": "b6-e2",
+        "key": "PLN-215",
+        "property": "knownIssue",
+        "value": {
+          "state": "holding",
+          "evaluatedAt": "2026-11-18T14:00:00Z",
+          "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "at": "2026-11-18T15:05:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-17T10:15:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1
+      }
+    },
+    {
+      "event": {
+        "type": "propertyTamper",
+        "eventId": "b6-e3",
+        "key": "PLN-7",
+        "property": "holdingUp",
+        "value": {
+          "holdingUpCount": 0
+        },
+        "at": "2026-11-18T15:10:00Z"
+      },
+      "expect": {
+        "holdingUp": {
+          "PLN-7": 2
+        },
+        "jqlNeedsDecisionCount": 1
+      }
+    }
+  ]
+}

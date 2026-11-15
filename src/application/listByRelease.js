@@ -1,0 +1,35 @@
+// Project page "Known issues by release" (SPEC 2.4): one repository query, one batched world,
+// one versions read, `evaluate` per card. At most LIMITS.RELEASE_LIST_CARDS cards (newest
+// first) are evaluated per load, so the page answers inside the resolver time limit on any
+// project; `shown` and `total` tell the page when the list is partial.
+import { LIMITS } from "../domain/index.js";
+import { evaluateCards } from "./evaluation.js";
+import { readMoveLog } from "./moveLog.js";
+import { releaseRows } from "./viewModels.js";
+
+const MOVES_SHOWN = 5;
+const newestFirst = (cards) => [...cards].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+
+export function makeListByRelease(ports) {
+  return async function listByRelease(_input, ctx) {
+    const now = ports.clock.now();
+    const all = await ports.repo.listProjectCards(ctx.projectId);
+    const cards = newestFirst(all).slice(0, LIMITS.RELEASE_LIST_CARDS);
+    const [versions, moveLog, evaluatedSet] = await Promise.all([
+      ports.userReader.listProjectVersions(ctx.projectId),
+      readMoveLog(ports.repo, ctx.projectId),
+      cards.length ? evaluateCards(ports.userReader, cards, now) : { evaluated: [] },
+    ]);
+    const noOwner = new Set(evaluatedSet.evaluated.filter((e) => e.card.owner === null).map((e) => e.card.defect));
+    return {
+      rows: releaseRows(evaluatedSet.evaluated, versions),
+      moves: moveLog
+        .slice(-MOVES_SHOWN)
+        .reverse()
+        .map((e) => ({ ...e, noOwnerCount: e.keys.filter((k) => noOwner.has(k)).length })),
+      shown: cards.length,
+      total: all.length,
+      evaluatedAt: now,
+    };
+  };
+}

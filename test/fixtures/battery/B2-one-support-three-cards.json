@@ -1,0 +1,315 @@
+{
+  "id": "B-2",
+  "title": "One support holds up three known issues across two releases and two owners",
+  "why_rules_fail": "The 'left Done' rule branches over the bugs linked to PLN-7 that already carry a knownIssueState, so it flips the three shipped bugs together and the JQL count reads 3; PLN-230, a bug that only relates to PLN-7 and has no card, is left alone. What the chain cannot show is the other side: no rule writes anything onto PLN-7 itself, so the person about to move it out of Done sees no count (holdingUp is 0, not 3, from step 1 on) and no owners (Ana R. and Luis P., across 4.1 and 4.2). Airworthy reads the reverse index of supports: exactly the three cards that rest on PLN-7, their two owners, and a count that stays 3 while all three flip together and back.",
+  "initial": {
+    "cards": [
+      {
+        "id": "c-118",
+        "defect": "PLN-118",
+        "owner": "acc-luis",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.1"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-212",
+        "defect": "PLN-212",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-215",
+        "defect": "PLN-215",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      }
+    ],
+    "world": {
+      "issues": {
+        "PLN-7": {
+          "type": "task",
+          "summary": "Sync retry job deduplicates and re-sends failed deliveries",
+          "done": true,
+          "fixVersions": [],
+          "changelog": [],
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [],
+          "links": []
+        },
+        "PLN-118": {
+          "type": "bug",
+          "summary": "Recurring meeting exceptions lost after re-sync",
+          "components": [
+            "Recurring events"
+          ],
+          "affectsVersions": [
+            "4.1"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-212": {
+          "type": "bug",
+          "summary": "Google sync duplicates events after token refresh",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-215": {
+          "type": "bug",
+          "summary": "Outlook invites re-sent after sync retry",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-230": {
+          "type": "bug",
+          "summary": "Outlook calendar colours reset after re-login",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.4"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "clockAdvance",
+        "to": "2026-11-18T14:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "HOLDING"
+          },
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "HOLDING"
+          }
+        },
+        "jqlNeedsDecisionCount": 0,
+        "holdingUp": {
+          "PLN-7": 3
+        },
+        "holdingUpOwners": {
+          "PLN-7": [
+            "acc-ana",
+            "acc-luis"
+          ]
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b2-e1",
+        "key": "PLN-7",
+        "to": "In Progress",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:02:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:00Z"
+              }
+            ]
+          },
+          "c-212": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:00Z"
+              }
+            ]
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 3,
+        "holdingUp": {
+          "PLN-7": 3
+        },
+        "holdingUpOwners": {
+          "PLN-7": [
+            "acc-ana",
+            "acc-luis"
+          ]
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b2-e2",
+        "key": "PLN-7",
+        "to": "Done",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:20:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "HOLDING"
+          },
+          "c-212": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "HOLDING"
+          }
+        },
+        "jqlNeedsDecisionCount": 0,
+        "holdingUp": {
+          "PLN-7": 3
+        }
+      }
+    }
+  ]
+}

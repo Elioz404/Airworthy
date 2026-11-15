@@ -1,0 +1,38 @@
+{
+  "id": "S-025",
+  "title": "One millisecond before due",
+  "card": {
+    "defect": "PLN-215",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {
+        "kind": "due",
+        "at": "2026-12-04T17:00:00Z"
+      }
+    ]
+  },
+  "world": {
+    "unreadable": [],
+    "issues": {
+      "PLN-215": {
+        "done": false,
+        "fixVersions": [
+          "4.3"
+        ],
+        "changelog": []
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": false
+      }
+    }
+  },
+  "now": "2026-12-04T16:59:59.999Z",
+  "expect": {
+    "state": "HOLDING",
+    "reasons": []
+  }
+}

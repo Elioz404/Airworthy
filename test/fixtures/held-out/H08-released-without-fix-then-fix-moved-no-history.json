@@ -1,0 +1,31 @@
+{
+  "id": "H-08",
+  "title": "Two fixIn supports: one version released without the fix, the other missing from fixVersions with no history",
+  "card": {
+    "defect": "PLN-308",
+    "owner": "acc-luis",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "fixIn", "version": "4.3"},
+      {"kind": "fixIn", "version": "4.4"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-308": {"done": false, "fixVersions": ["4.2", "4.3"], "changelog": [
+        {"field": "status", "from": "Done", "to": "In Progress", "actor": "acc-dev", "at": "2026-11-10T09:00:00Z"}
+      ]}
+    },
+    "versions": {"4.2": {"released": true}, "4.3": {"released": true}, "4.4": {"released": false}},
+    "unreadable": []
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "NEEDS_DECISION",
+    "reasons": [
+      {"code": "released-without-fix", "version": "4.3"},
+      {"code": "fix-moved", "from": "4.4", "to": null, "actor": null, "at": null}
+    ]
+  }
+}

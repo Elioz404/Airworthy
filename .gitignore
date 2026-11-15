@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env
+*.log
+.forge/
+coverage/
+
+# Internal planning stays private (never publish)
+private/
+DEBATE-*
+VEREDICTO-*
+DECISION-*
+INVESTIGACION-*
+RANKING-*
+CHECKLIST.md
+DESIGN-ORIGIN.md
+
+# Design document stays local
+docs/SPEC.md

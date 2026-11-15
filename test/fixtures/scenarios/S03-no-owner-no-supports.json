@@ -1,0 +1,44 @@
+{
+  "id": "S-003",
+  "title": "Detector card with no owner and no supports",
+  "card": {
+    "defect": "PLN-240",
+    "owner": null,
+    "origin": "silent-move",
+    "withdrawn": false,
+    "restsOn": []
+  },
+  "world": {
+    "unreadable": [],
+    "issues": {
+      "PLN-240": {
+        "done": false,
+        "fixVersions": [
+          "4.4"
+        ],
+        "changelog": [
+          {
+            "field": "fixVersion",
+            "from": "4.3",
+            "to": "4.4",
+            "actor": "acc-sam",
+            "at": "2026-11-16T10:15:00Z"
+          }
+        ]
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": false
+      },
+      "4.4": {
+        "released": false
+      }
+    }
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "NO_OWNER",
+    "reasons": []
+  }
+}

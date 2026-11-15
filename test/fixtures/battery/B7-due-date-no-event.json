@@ -1,0 +1,205 @@
+{
+  "id": "B-7",
+  "title": "The due date goes by with no event",
+  "why_rules_fail": "No person touches anything, so no event-driven rule runs: the 'left Done', 'fix version changed' and 'released' rules all stay silent and the card would read holding forever. This is the one case a rule chain can get right: a scheduled rule (a JQL search such as due <= now() on issues still marked holding, run every hour or day) does flip it, as long as the card's full due instant is copied into a date-time field and the schedule is short enough. (Jira's own Due date field holds a day with no time; a JQL on it would flip the card before the due instant, depending on the site time zone, and step 1, one second before, would then differ.) With the instant copied, the only gap is latency: between the due instant and the next scheduled run the card still reads holding. Airworthy computes past-due on read with the clock it is given, so the state is right at the due instant itself.",
+  "initial": {
+    "cards": [
+      {
+        "id": "c-118",
+        "defect": "PLN-118",
+        "owner": "acc-luis",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.1"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-18T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-215",
+        "defect": "PLN-215",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      }
+    ],
+    "world": {
+      "issues": {
+        "PLN-7": {
+          "type": "task",
+          "summary": "Sync retry job deduplicates and re-sends failed deliveries",
+          "done": true,
+          "fixVersions": [],
+          "changelog": [],
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [],
+          "links": []
+        },
+        "PLN-118": {
+          "type": "bug",
+          "summary": "Recurring meeting exceptions lost after re-sync",
+          "components": [
+            "Recurring events"
+          ],
+          "affectsVersions": [
+            "4.1"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-215": {
+          "type": "bug",
+          "summary": "Outlook invites re-sent after sync retry",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "clockAdvance",
+        "to": "2026-12-04T16:59:59Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "HOLDING"
+          }
+        },
+        "jqlNeedsDecisionCount": 0
+      }
+    },
+    {
+      "event": {
+        "type": "clockAdvance",
+        "to": "2026-12-04T17:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "HOLDING"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "past-due",
+                "at": "2026-12-04T17:00:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1
+      }
+    },
+    {
+      "event": {
+        "type": "clockAdvance",
+        "to": "2026-12-18T17:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "past-due",
+                "at": "2026-12-18T17:00:00Z"
+              }
+            ]
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "past-due",
+                "at": "2026-12-04T17:00:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 2
+      }
+    }
+  ]
+}

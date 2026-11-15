@@ -1,0 +1,29 @@
+{
+  "id": "H-03",
+  "title": "Defect lists two fix versions; the one that is not the supported fix version is released; defect not done",
+  "card": {
+    "defect": "PLN-303",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "fixIn", "version": "4.3"},
+      {"kind": "due", "at": "2026-12-04T17:00:00Z"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-303": {"done": false, "fixVersions": ["4.4", "4.3"], "changelog": [
+        {"field": "fixVersion", "from": "4.3", "to": "4.4", "actor": "acc-sam", "at": "2026-11-14T10:00:00Z"},
+        {"field": "fixVersion", "from": null, "to": "4.3", "actor": "acc-sam", "at": "2026-11-14T10:05:00Z"}
+      ]}
+    },
+    "versions": {"4.3": {"released": false}, "4.4": {"released": true}},
+    "unreadable": []
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "HOLDING",
+    "reasons": []
+  }
+}

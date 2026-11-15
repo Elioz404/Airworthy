@@ -1,0 +1,30 @@
+{
+  "id": "H-06",
+  "title": "Due dates compared as instants: half a second later is not yet due, exactly now is due",
+  "card": {
+    "defect": "PLN-306",
+    "owner": "acc-luis",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {"kind": "due", "at": "2026-12-04T17:00:00.500Z"},
+      {"kind": "due", "at": "2026-12-04T17:00:00Z"},
+      {"kind": "done", "key": "PLN-7"}
+    ]
+  },
+  "world": {
+    "issues": {
+      "PLN-7": {"done": true, "fixVersions": [], "changelog": []},
+      "PLN-306": {"done": false, "fixVersions": ["4.3"], "changelog": []}
+    },
+    "versions": {"4.3": {"released": false}},
+    "unreadable": []
+  },
+  "now": "2026-12-04T17:00:00Z",
+  "expect": {
+    "state": "NEEDS_DECISION",
+    "reasons": [
+      {"code": "past-due", "at": "2026-12-04T17:00:00Z"}
+    ]
+  }
+}

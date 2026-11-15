@@ -1,0 +1,180 @@
+{
+  "id": "B-1",
+  "title": "Two supports give way, only one comes back",
+  "why_rules_fail": "A chain of per-event rules keeps one value per known issue: whatever the last rule wrote. Step 1 (PLN-7 leaves Done) sets needs-decision; step 2 (fix moved 4.3 to 4.4) sets needs-decision again; step 3 (PLN-7 back in Done) fires the 'moved to Done' rule, which sets the linked bugs back to holding. No rule knows that the fix still sits in 4.4, because nothing stores why the card needed a decision, only that it did. The card ends holding with the fix moved and nobody having decided. Airworthy recomputes every term on each step and keeps exactly the one that still gives way: fix-moved.",
+  "initial": {
+    "cards": [
+      {
+        "id": "c-215",
+        "defect": "PLN-215",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      }
+    ],
+    "world": {
+      "issues": {
+        "PLN-7": {
+          "type": "task",
+          "summary": "Sync retry job deduplicates and re-sends failed deliveries",
+          "done": true,
+          "fixVersions": [],
+          "changelog": [],
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [],
+          "links": []
+        },
+        "PLN-215": {
+          "type": "bug",
+          "summary": "Outlook invites re-sent after sync retry",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b1-e1",
+        "key": "PLN-7",
+        "to": "In Progress",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:02:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1
+      }
+    },
+    {
+      "event": {
+        "type": "fixVersionChange",
+        "eventId": "b1-e2",
+        "key": "PLN-215",
+        "from": "4.3",
+        "to": "4.4",
+        "actor": "acc-sam",
+        "at": "2026-11-18T14:10:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-18T14:02:00Z"
+              },
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-18T14:10:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "auditEntries": 1
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b1-e3",
+        "key": "PLN-7",
+        "to": "Done",
+        "actor": "acc-dev",
+        "at": "2026-11-18T14:30:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "fix-moved",
+                "from": "4.3",
+                "to": "4.4",
+                "actor": "acc-sam",
+                "at": "2026-11-18T14:10:00Z"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "auditEntries": 1
+      }
+    }
+  ]
+}

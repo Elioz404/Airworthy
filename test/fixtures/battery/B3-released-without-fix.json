@@ -1,0 +1,304 @@
+{
+  "id": "B-3",
+  "title": "A version is released without the fix done",
+  "why_rules_fail": "The 'version released' rule can mark PLN-215 needs-decision and PLN-118 / PLN-212 fixed, so step 1 looks right in Jira, but no rule keeps a count on PLN-7 (the person about to touch it sees nothing, not 'holding up 1') and no rule reacts to a new bug (even one that did would not know PLN-215 is now also in 4.3), so the new Outlook bug in 4.3 (step 2) arrives knowing nothing. Then PLN-7 leaves Done (step 4): the 'left Done' rule branches over every linked bug and writes needs-decision on PLN-118 and PLN-212 as well, reopening two closed known issues; the JQL count reads 3 instead of 1. Rules have no notion of a closed card. Airworthy closes only the cards whose defect is done, keeps PLN-215 open with released-without-fix and 'also in 4.3', and never counts closed cards again.",
+  "initial": {
+    "cards": [
+      {
+        "id": "c-118",
+        "defect": "PLN-118",
+        "owner": "acc-luis",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.1"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-212",
+        "defect": "PLN-212",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "c-215",
+        "defect": "PLN-215",
+        "owner": "acc-ana",
+        "origin": "explicit",
+        "withdrawn": false,
+        "releases": [
+          "4.2"
+        ],
+        "restsOn": [
+          {
+            "kind": "done",
+            "key": "PLN-7"
+          },
+          {
+            "kind": "fixIn",
+            "version": "4.3"
+          },
+          {
+            "kind": "due",
+            "at": "2026-12-04T17:00:00Z"
+          }
+        ]
+      }
+    ],
+    "world": {
+      "issues": {
+        "PLN-7": {
+          "type": "task",
+          "summary": "Sync retry job deduplicates and re-sends failed deliveries",
+          "done": true,
+          "fixVersions": [],
+          "changelog": [],
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [],
+          "links": []
+        },
+        "PLN-118": {
+          "type": "bug",
+          "summary": "Recurring meeting exceptions lost after re-sync",
+          "components": [
+            "Recurring events"
+          ],
+          "affectsVersions": [
+            "4.1"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-212": {
+          "type": "bug",
+          "summary": "Google sync duplicates events after token refresh",
+          "components": [
+            "Google sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": true,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        },
+        "PLN-215": {
+          "type": "bug",
+          "summary": "Outlook invites re-sent after sync retry",
+          "components": [
+            "Outlook sync"
+          ],
+          "affectsVersions": [
+            "4.2"
+          ],
+          "done": false,
+          "fixVersions": [
+            "4.3"
+          ],
+          "changelog": [],
+          "links": [
+            {
+              "type": "relates",
+              "key": "PLN-7"
+            }
+          ]
+        }
+      },
+      "versions": {
+        "4.1": {
+          "released": true,
+          "order": 1
+        },
+        "4.2": {
+          "released": true,
+          "order": 2
+        },
+        "4.3": {
+          "released": false,
+          "order": 3
+        },
+        "4.4": {
+          "released": false,
+          "order": 4
+        }
+      },
+      "unreadable": []
+    }
+  },
+  "steps": [
+    {
+      "event": {
+        "type": "release",
+        "eventId": "b3-e1",
+        "version": "4.3",
+        "actor": "acc-sam",
+        "at": "2026-11-20T16:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "FIXED"
+          },
+          "c-212": {
+            "state": "FIXED"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "released-without-fix",
+                "version": "4.3"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "holdingUp": {
+          "PLN-7": 1
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "createIssue",
+        "eventId": "b3-e2",
+        "key": "PLN-250",
+        "issueType": "bug",
+        "summary": "Outlook invite sent again after reconnect",
+        "components": [
+          "Outlook sync"
+        ],
+        "affectsVersions": [
+          "4.3"
+        ],
+        "fixVersions": [],
+        "links": [],
+        "actor": "acc-sup",
+        "at": "2026-11-20T16:30:00Z"
+      },
+      "expect": {
+        "incoming": {
+          "PLN-250": {
+            "matchedCard": "c-215"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "createIssue",
+        "eventId": "b3-e3",
+        "key": "PLN-251",
+        "issueType": "bug",
+        "summary": "Google events doubled after password change",
+        "components": [
+          "Google sync"
+        ],
+        "affectsVersions": [
+          "4.2"
+        ],
+        "fixVersions": [],
+        "links": [],
+        "actor": "acc-sup",
+        "at": "2026-11-20T16:40:00Z"
+      },
+      "expect": {
+        "incoming": {
+          "PLN-251": {
+            "matchedCard": null
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "type": "transition",
+        "eventId": "b3-e4",
+        "key": "PLN-7",
+        "to": "In Progress",
+        "actor": "acc-dev",
+        "at": "2026-11-20T17:00:00Z"
+      },
+      "expect": {
+        "cards": {
+          "c-118": {
+            "state": "FIXED"
+          },
+          "c-212": {
+            "state": "FIXED"
+          },
+          "c-215": {
+            "state": "NEEDS_DECISION",
+            "reasons": [
+              {
+                "code": "left-done",
+                "key": "PLN-7",
+                "actor": "acc-dev",
+                "at": "2026-11-20T17:00:00Z"
+              },
+              {
+                "code": "released-without-fix",
+                "version": "4.3"
+              }
+            ]
+          }
+        },
+        "jqlNeedsDecisionCount": 1,
+        "holdingUp": {
+          "PLN-7": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+// Domain results -> structured view models. No strings: the UI renders them with
+// src/domain/text (SPEC 2), so the server never decides wording or time zones.
+import { COUNT_KEYS, decisionOptions, isClosed, STATES, SUPPORT_KINDS, zeroCounts } from "../domain/index.js";
+
+export const VIEW_KINDS = Object.freeze({ DEFECT: "defect", SUPPORT: "support", INCOMING: "incoming", NONE: "none" });
+
+const releasedIn = (world) => (name) => world.versions?.[name]?.released === true;
+
+const cardFields = (card, result) => ({
+  cardId: card.id,
+  defect: card.defect,
+  state: result.state,
+  reasons: result.reasons,
+  fixedIn: result.fixedIn ?? null,
+  evaluatedAt: result.evaluatedAt,
+  releases: card.releases ?? [],
+  alsoIn: card.alsoIn ?? [],
+  owner: card.owner,
+  ownerLabel: card.ownerLabel ?? null,
+  restsOn: card.restsOn ?? [],
+});
+
+export function defectView({ card, result, world, incomingCount, lastDecider, recomputed }) {
+  return {
+    kind: VIEW_KINDS.DEFECT,
+    ...cardFields(card, result),
+    customerNote: card.customerNote ?? "",
+    incomingCount,
+    lastDecider: lastDecider ?? null,
+    recomputed: recomputed === true,
+    decisions: decisionOptions(result, releasedIn(world)),
+    canOwn: result.state === STATES.NO_OWNER,
+  };
+}
+
+export function incomingView({ card, result, summary }) {
+  return { kind: VIEW_KINDS.INCOMING, ...cardFields(card, result), summary };
+}
+
+// Union of releases in natural order ("4.2" < "4.10"). The cards on one support can come from
+// several projects, so no single project's version order applies.
+const natural = new Intl.Collator("en", { numeric: true });
+const orderedReleases = (cards) => [...new Set(cards.flatMap((c) => c.releases ?? []))].sort(natural.compare);
+
+export function countOpen(results) {
+  const counts = zeroCounts();
+  for (const r of results) if (COUNT_KEYS[r.state]) counts[COUNT_KEYS[r.state]]++;
+  return counts;
+}
+
+/** Support variant (SPEC 2.2): open cards with a `done` support on `key`. */
+export function supportView({ key, evaluated, world, now }) {
+  const holding = evaluated.filter(
+    ({ card, result }) => !isClosed(result.state) && card.restsOn.some((s) => s.kind === SUPPORT_KINDS.DONE && s.key === key),
+  );
+  if (holding.length === 0) return null;
+  const owners = [];
+  const seen = new Set();
+  for (const { card } of holding) {
+    const id = card.owner ?? card.ownerLabel;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    owners.push({ accountId: card.owner, label: card.ownerLabel ?? null });
+  }
+  owners.sort((a, b) => String(a.label ?? a.accountId).localeCompare(String(b.label ?? b.accountId)));
+  return {
+    kind: VIEW_KINDS.SUPPORT,
+    key,
+    keyDone: world.issues[key]?.done === true,
+    count: holding.length,
+    counts: countOpen(holding.map((e) => e.result)),
+    releases: orderedReleases(holding.map((e) => e.card)),
+    owners,
+    evaluatedAt: now,
+  };
+}
+
+/** Release list rows (SPEC 2.4), in project version order. */
+export function releaseRows(evaluated, versions) {
+  const rows = [];
+  for (const v of [...versions].sort((a, b) => a.order - b.order)) {
+    const inRow = evaluated.filter(({ card }) => (card.releases ?? []).includes(v.name));
+    if (inRow.length === 0) continue;
+    const open = inRow.filter(({ result }) => !isClosed(result.state));
+    const fixed = new Map();
+    for (const { result } of inRow) {
+      if (result.state === STATES.FIXED) fixed.set(result.fixedIn, (fixed.get(result.fixedIn) ?? 0) + 1);
+    }
+    rows.push({
+      version: v.name,
+      released: v.released === true,
+      open: open.length,
+      counts: countOpen(open.map((e) => e.result)),
+      closed: {
+        fixed: [...fixed].map(([version, count]) => ({ version, count })),
+        withdrawn: inRow.filter(({ result }) => result.state === STATES.WITHDRAWN).length,
+      },
+    });
+  }
+  return rows;
+}

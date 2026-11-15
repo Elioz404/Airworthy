@@ -1,0 +1,60 @@
+{
+  "id": "S-009",
+  "title": "Fix shipped while the workaround left Done and the due date went by",
+  "card": {
+    "defect": "PLN-215",
+    "owner": "acc-ana",
+    "origin": "explicit",
+    "withdrawn": false,
+    "restsOn": [
+      {
+        "kind": "done",
+        "key": "PLN-7"
+      },
+      {
+        "kind": "fixIn",
+        "version": "4.3"
+      },
+      {
+        "kind": "due",
+        "at": "2026-11-18T17:00:00Z"
+      }
+    ]
+  },
+  "world": {
+    "unreadable": [],
+    "issues": {
+      "PLN-7": {
+        "done": false,
+        "fixVersions": [],
+        "changelog": [
+          {
+            "field": "status",
+            "from": "Done",
+            "to": "In Progress",
+            "actor": "acc-sam",
+            "at": "2026-11-19T12:00:00Z"
+          }
+        ]
+      },
+      "PLN-215": {
+        "done": true,
+        "fixVersions": [
+          "4.3"
+        ],
+        "changelog": []
+      }
+    },
+    "versions": {
+      "4.3": {
+        "released": true
+      }
+    }
+  },
+  "now": "2026-11-20T09:00:00Z",
+  "expect": {
+    "state": "FIXED",
+    "reasons": [],
+    "fixedIn": "4.3"
+  }
+}
