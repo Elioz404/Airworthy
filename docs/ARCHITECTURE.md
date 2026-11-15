@@ -380,8 +380,8 @@ Write rules on top of scopes:
 | Command | Covers |
 |---|---|
 | `npm test` | domain unit, scenario, held-out and property tests; validators; mappers with captured REST payloads; `format.js`; application use cases with fakes, including one support in a project the viewer cannot read (must be CHECKING, no key leaked) and a call-budget assertion (at most 3 Jira calls for one card) |
-| `npm run eval` | `scripts/eval-battery.mjs`: replays `test/fixtures/battery/B1-B7` through the real use cases wired to fakes and through the naive rules, prints "Automation: N/7 · Airworthy: M/7" |
-| `npm run check` | `verify:frozen`, `lint:vocab`, `check:layers`, `npm test`, `npm run eval` |
+| `npm run eval` | `scripts/eval.mjs`: replays `test/fixtures/battery/B1-B7` through the application use cases wired to fakes (entered through the real trigger handlers and event mappers) and through the naive rule chain, prints "Naive rule chain: N/7 · Airworthy: M/7" and the states-only line; `--state-only`, `--reconcile clock`, `--fixed-out-of-scope` |
+| `npm run check` | `verify:frozen`, `lint:vocab`, `check:layers`, `npm test` (which runs the eval through `test/eval.test.mjs`) |
 | CI | the above plus `forge lint` and `npm audit --omit=dev --audit-level=high`; `permissions: contents: read`, actions pinned by commit SHA, `npm ci` only |
 
 `test/fixtures/**` stays frozen; the engine tests import `src/domain/evaluate.js`.

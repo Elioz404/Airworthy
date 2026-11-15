@@ -18,6 +18,10 @@ date goes by, or 4.3 ships without the fix. Nobody is told. Support keeps tellin
 old answer, and new bug reports about the same defect arrive as if nobody had ever seen it.
 The defect was never the real risk; the agreement breaking silently is.
 
+In public Apache Jira, 54.5% of one-by-one deferrals of open bugs (116 of 213, a sample too
+small to be more than indicative) had no comment from anyone on the issue within 24 hours.
+Bulk release moves are counted apart. Method, sensitivity and limits: [docs/IMPACT.md](docs/IMPACT.md).
+
 ## What Airworthy does
 
 You ship a bug as a **known issue** with explicit terms: who owns it and what it rests on (an
@@ -130,8 +134,9 @@ src/composition.js  The only place adapters are wired to use cases
 
 ## How it's tested
 
-`npm test` (`node --test`) on Node 24: **237 tests, 0 failing** (233 test cases in 18 test
-files; `node --test` also loads the 4 test-support modules as files).
+`npm test` (`node --test`) on Node 24: **299 tests, 0 failing** (294 test cases in 24 test
+files; `node --test` also loads the 5 test-support modules as files). The per-suite counts
+below were taken earlier and have not all been recounted.
 
 | Suite | Count | What it covers |
 |---|---|---|
@@ -143,11 +148,49 @@ files; `node --test` also loads the 4 test-support modules as files).
 | Application use cases (fakes) | 74 | Card views, decisions, Own it, ship + per-project policy, incoming match and restricted defects, silent moves and grouping, release closure, reconcile, setup, payload validation, permission denial, failed writes, bounded work on large projects (resumable cursor, batched storage reads, deferred releases, concurrent moves) |
 | Adapters (captured REST payloads) | 19 | Bulkfetch chunking, changelog paging, 403 → unreadable, retries with Retry-After, path-safe routes, identity per write |
 | Fixture structure | 56 | Every scenario and battery file is well formed |
+| Battery eval (`test/eval.test.mjs`) | 6 | Both scores of `npm run eval`, the label of each miss, and the two variants below |
+| Impact script (`test/impact.test.mjs`) | 4 | Version order (`3.0.0-beta-2` before `3.0.0`), placeholder buckets, the bot check |
 
 Fixtures under `test/fixtures/` are frozen with SHA-256 before the engine is written and are
-never edited to fit the code (`npm run verify:frozen`, 57 files). The 7 system battery cases
-(`test/fixtures/battery/`) are structurally checked today; replaying them against five naive
-event-driven rules is planned (see roadmap), so no score is claimed yet.
+never edited to fit the code (`npm run verify:frozen`, 57 files).
+
+### Battery: Airworthy against a naive rule chain
+
+`npm run eval` replays the 7 system cases (`test/fixtures/battery/`) against Airworthy and
+against a **pre-registered, deliberately simple chain of five event-driven rules**, written down
+in [naive-rules.md](test/fixtures/battery/naive-rules.md) and frozen before the engine existed.
+It is one plain setup a team could build by hand, not the best one; the scores say how that
+chain does and nothing about what a stronger hand-built setup could do. Measured output:
+
+```
+Naive rule chain: 1/7 · Airworthy: 7/7
+States only (card states and JQL count): naive rule chain 2/7 · Airworthy 7/7
+```
+
+- **Full** compares every field a step expects. **States only** (`node scripts/eval.mjs
+  --state-only`) compares card states and the JQL count alone, because part of the chain's
+  misses are on things naive-rules.md defines it never to have: no rule writes "Holding up",
+  lists owners, matches an incoming bug, groups the move log or creates a card.
+- Per case, at the first step that differs: B-2 and B-4 are a **missing feature** (B-2 passes on
+  states only; B-4 differs only on cards the chain never creates and on 30 move lines instead of
+  1). B-3 starts as a missing feature at step 1 and is **wrong** at step 4 (R1 reopens two fixed
+  bugs). B-1, B-5 and B-6 are wrong at their first differing step. B-7 matches.
+- B-5 fails for the chain because a rule that **does not de-duplicate events** runs again on a
+  repeated event id. Redelivery is a webhook and trigger failure mode; this repo has no source
+  showing how often Jira Automation itself runs a rule twice for one event, and claims nothing
+  about it.
+- The chain reads "whose knownIssueState is set" as including fixed bugs, as the frozen B-3 row of
+  naive-rules.md describes. The other reading (`--fixed-out-of-scope`) makes B-3 match on states
+  only: **3/7** states only, full score still 1/7.
+- Airworthy's side runs the application use cases on in-memory fakes, entered through the real
+  trigger handlers and event mappers with Jira-shaped payloads the harness builds; the shape of
+  real Jira events is covered separately by the mapper tests, not by the eval. The eval runs the
+  scheduled reconcile after every step (SPEC 7.1). In production it runs every five minutes, so
+  B-6 (a property edited by REST) is repaired within that interval, not at once: with
+  `--reconcile clock` Airworthy misses B-6 at step 2 and scores 6/7.
+- A stronger baseline is the next test: two people outside the project try to rebuild the five
+  judge steps with Jira Automation rules, Rovo and a general-purpose AI assistant. Until that has run, nothing here
+  generalises beyond the declared chain.
 
 ```
 npm run check   # verify:frozen + lint:vocab + check:layers + npm test (also runs in CI)
@@ -216,9 +259,9 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Engine, detector, grouping, closure, incoming match, decisions, Own it, ship policy | Built, tested |
 | Card, ship modal, release list, Setup tab (UI Kit) | Built |
 | Triggers, five-minute reconcile, JQL aliases | Built; run on a live site (2026-11-15) |
-| Same-view refresh after a transition | Built (`JIRA_ISSUE_CHANGED` + focus fallback, debounced); to be checked on the live site. "Check now" still recomputes |
+| Same-view refresh after a transition | Partial. The panel listens for `JIRA_ISSUE_CHANGED` as the Forge docs describe, but on a live site (2026-11-15) Jira did not deliver that event to this UI Kit panel. The card is always current when the issue is opened; after a change in the same view, press "Check now" |
 | Example project setup | Built; runs on a live site (2026-11-15). Needs a Jira admin |
-| Battery replay against naive rules (`npm run eval`) | Planned |
+| Battery replay against naive rules (`npm run eval`) | Built: naive rule chain 1/7 (2/7 states only) · Airworthy 7/7 |
 | "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
 | Rovo agent, Teamwork Graph connector | Planned (layer 2) |
 | Scan the last 30 days of changelog | Planned (layer 3) |

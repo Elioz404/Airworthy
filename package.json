@@ -13,6 +13,7 @@
     "lint:vocab": "node scripts/lint-vocab.mjs",
     "verify:frozen": "node scripts/verify-frozen.mjs",
     "check:layers": "node scripts/check-layers.mjs",
+    "eval": "node scripts/eval.mjs",
     "check": "npm run verify:frozen && npm run lint:vocab && npm run check:layers && npm test"
   },
   "dependencies": {

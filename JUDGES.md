@@ -142,6 +142,15 @@ labels = airworthy-example
   can tell, and a decision taken meanwhile is stored as made on a simulated state. Needs
   Administer project on PLN. **Reset** goes back to the real clock.
 
+- **Battery eval (local, no site needed).** `npm ci && npm run eval` prints
+  "Naive rule chain: 1/7 · Airworthy: 7/7" and "States only (card states and JQL count): naive
+  rule chain 2/7 · Airworthy 7/7". The baseline is the deliberately simple chain of
+  [naive-rules.md](test/fixtures/battery/naive-rules.md), not the best a team could build. Read
+  as "whose state is set" excluding fixed bugs (`--fixed-out-of-scope`), B-3 also passes on states
+  only (3/7). The eval runs the reconcile after every step; on a site it runs every five minutes,
+  so a property edited by REST is repaired within that interval (`--reconcile clock`: 6/7).
+  More in [README.md](README.md#battery-airworthy-against-a-naive-rule-chain).
+
 Not available yet (planned): a Rovo agent answering "Can I close PLN-1?". A real due date
 passing is picked up by the five-minute reconcile with nobody touching anything ("Past due ·
 &lt;date&gt;").
