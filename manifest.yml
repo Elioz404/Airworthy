@@ -105,6 +105,7 @@ permissions:
     - storage:app # Forge KVS: cards, indexes, decisions, policy, example manifest
     - manage:jira-project # "Set up example project" / "Clean up example" only: versions, components
     - write:project:jira # granular, "Set up example project" / "Clean up example" only: create and delete the example project (Jira also requires the person to be a Jira admin)
+    - read:project:jira # granular, required together with write:project:jira by the create-project endpoint
 
 app:
   id: ari:cloud:ecosystem::app/181ef1e9-eb91-4c4c-8b78-0dbf19b05f4f

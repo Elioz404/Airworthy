@@ -155,7 +155,7 @@ npm run check   # verify:frozen + lint:vocab + check:layers + npm test (also run
 | `write:jira-work` | JQL cache properties; the "relates to" link on an incoming bug; "Bring the fix forward" (fix version edit); "Keep, with new terms" and "Withdraw it" (one comment each); "Set up example project" / "Clean up example" (example issues) |
 | `storage:app` | Forge KVS: cards, decisions, matches, move log, ship policy, example manifest |
 | `manage:jira-project` | "Set up example project" and "Clean up example" only: the example project's versions and components |
-| `write:project:jira` | "Set up example project" and "Clean up example" only: create and delete the example project. Granular scope chosen instead of the broader `manage:jira-configuration`; Jira also requires the person to be a Jira admin |
+| `write:project:jira`, `read:project:jira` | "Set up example project" and "Clean up example" only: create and delete the example project (Jira requires both granular scopes for this call). Granular scope chosen instead of the broader `manage:jira-configuration`; Jira also requires the person to be a Jira admin |
 
 Not requested: `manage:jira-configuration`, `read:jira-user`, any Confluence scope, any
 external egress. The app talks to Jira only.
