@@ -2,6 +2,7 @@
 // search), then the example cards. Returns how many items are left (0 = "Nothing left behind").
 import { AppError, ERROR_CODES } from "./errors.js";
 import { EXAMPLE_PROJECT } from "./example/seed.js";
+import { removeCards } from "./graphSync.js";
 
 export function makeCleanUpExample(ports) {
   const { settings, repo, example, permissions, logger } = ports;
@@ -24,7 +25,9 @@ export function makeCleanUpExample(ports) {
     left += remaining.length;
     let projectLeft = false;
     if (manifest.projectId) {
-      for (const card of await repo.listProjectCards(manifest.projectId)) await repo.deleteCard(card);
+      const cards = await repo.listProjectCards(manifest.projectId);
+      for (const card of cards) await repo.deleteCard(card);
+      await removeCards(ports, cards.map((c) => c.id));
       await repo.clearMoves(manifest.projectId);
       try {
         await example.deleteProject(manifest.projectId);

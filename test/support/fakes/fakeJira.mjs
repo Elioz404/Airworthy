@@ -1,9 +1,9 @@
 // In-memory Jira for use case tests: a reader per identity (what that identity can see), a
 // writer that records every write, and permissions per issue/project. Counts reader calls.
-export function makeFakeJira({ issues = {}, versions = {}, projectVersions = {} } = {}) {
+export function makeFakeJira({ issues = {}, versions = {}, projectVersions = {}, projects = {} } = {}) {
   const state = { issues: structuredClone(issues), versions: structuredClone(versions), projectVersions: structuredClone(projectVersions) };
   const writes = [];
-  const calls = { readWorld: 0, listProjectVersions: 0, getVersion: 0, readWorldKeys: [] };
+  const calls = { readWorld: 0, listProjectVersions: 0, getVersion: 0, findProject: 0, readWorldKeys: [] };
 
   function reader({ hidden = [] } = {}) {
     const hide = new Set(hidden);
@@ -30,6 +30,12 @@ export function makeFakeJira({ issues = {}, versions = {}, projectVersions = {} 
         const all = Object.values(state.projectVersions).flat();
         const v = all.find((x) => x.id === versionId);
         return v ? structuredClone(v) : null;
+      },
+      // projects: key -> id; a hidden "project:<key>" is not visible to this identity.
+      async findProject(projectKey) {
+        calls.findProject++;
+        const id = projects[projectKey];
+        return id && !hide.has(`project:${projectKey}`) ? { id, key: projectKey } : null;
       },
     };
   }

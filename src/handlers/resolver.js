@@ -25,6 +25,7 @@ export const DEFINITIONS = Object.freeze({
   setUpExampleProject: { schema: "confirm", needs: PROJECT, useCase: "setUpExampleProject" },
   cleanUpExample: { schema: "empty", needs: PROJECT, useCase: "cleanUpExample" },
   savePolicy: { schema: "policy", needs: PROJECT, useCase: "savePolicy" },
+  saveGraphPublishing: { schema: "graphPublishing", needs: PROJECT, useCase: "saveGraphPublishing" },
   advanceClock: { schema: "clock", needs: PROJECT, useCase: "advanceClock" },
 });
 

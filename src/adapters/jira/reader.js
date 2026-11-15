@@ -9,6 +9,7 @@
 // made in the same invocation reach the reader through `forget` and `noteProperty`.
 import { route } from "@forge/api";
 import { PROPERTY_KEYS } from "../../domain/constants.js";
+import { ERROR_CODES } from "../../domain/errors.js";
 import { ISSUE_FIELDS, bugTypeIdsOf, doneStatusIdsOf, mapHistories, mapIssue, mapVersions } from "./mappers.js";
 import { mustPropagate } from "./http.js";
 
@@ -197,6 +198,21 @@ export function makeJiraReader({ http, logger }) {
     }
   }
 
+  // Get project: GET /rest/api/3/project/{projectIdOrKey}, already used asApp by the example
+  // gateway under read:jira-work.
+  // https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/#api-rest-api-3-project-projectidorkey-get
+  const NOT_VISIBLE = new Set([ERROR_CODES.FORBIDDEN, ERROR_CODES.NOT_FOUND, ERROR_CODES.INVALID_INPUT]);
+  /** {id, key} of a project this identity can see; null when it does not exist or is hidden. */
+  async function findProject(projectKey) {
+    try {
+      const p = await http.json(route`/rest/api/3/project/${projectKey}`);
+      return p?.id != null && typeof p.key === "string" ? { id: String(p.id), key: p.key } : null;
+    } catch (e) {
+      if (mustPropagate(e) || !NOT_VISIBLE.has(e.code)) throw e;
+      return null;
+    }
+  }
+
   /** Drops what was read for these issues: the next read fetches them again. */
   function forget(keys) {
     for (const key of keys) {
@@ -213,5 +229,5 @@ export function makeJiraReader({ http, logger }) {
     issueMemo.set(key, { ...m, issue: { ...m.issue, properties } });
   }
 
-  return { readWorld, listProjectVersions, getVersion, forget, noteProperty };
+  return { readWorld, listProjectVersions, getVersion, findProject, forget, noteProperty };
 }

@@ -87,9 +87,67 @@ twice and no keyword guessing creates a match.
 | Entity properties + JQL aliases | `knownIssueState`, `knownIssueRelease`, `holdingUpCount`, so `knownIssueState = "needs-decision"` works in any filter, board or dashboard |
 | Jira events + scheduled job | `created:issue`, `updated:issue`, `released:version` and a five-minute reconcile keep the JQL cache current, including a due date passing with nobody touching anything |
 
-**Planned, not built:** a Rovo agent with read-only actions ("Can I close PLN-1?") and a
-Teamwork Graph connector that publishes each known issue as a linked object. Both are layer 2
-and off the judge path.
+## Rovo agent
+
+On sites where Rovo is on, the **Airworthy** agent (Chat → Browse agents) answers questions
+such as "Can I close PLN-1?", "Which known issues are in 4.2?" or "Why does PLN-4 need a
+decision?". It is layer 2: nothing else in the app calls it or waits for it, and without Rovo
+the app works the same.
+
+| Action | Input | Answer |
+|---|---|---|
+| `get_known_issues` | an issue key, or a version name + project key, or a component name + project key | Up to 20 known issues, attention first: key, summary, state ("Holding", "Needs a decision", "No owner yet", "Fixed in 4.3"...), owner, releases, what it rests on, reasons, due date, fix version, what to tell customers, evaluated at |
+| `before_you_touch` | an issue key | "Holding up 3 known issues in 4.1 and 4.2; owners Ana R. and Luis P.; moving it out of Done asks them to decide." or "Nothing rests on PLN-5." |
+
+- Both actions are `GET` and read only: they run the same use cases as the card (one asUser
+  read, `evaluate` per card) and write nothing, not even the JQL cache.
+- The agent prompt ([resources/agent/prompt.txt](resources/agent/prompt.txt)) tells it to call an
+  action before every answer, never invent keys or dates, quote states as returned, and name the
+  owner when something needs a decision.
+- Owners show by their example label, as "you", or as "the owner shown on PLN-4": the app has no
+  user-read scope, so it never looks up names.
+- Times in agent answers are UTC.
+
+## Teamwork Graph
+
+Also layer 2 and off the judge path. When an organization admin connects it and a project admin
+turns it on for the project in Setup, every card of that project is written to the Teamwork Graph
+as one `atlassian:document`, so a known issue can be found in Search and Rovo next to the Jira
+issues it is about. Without both nothing is written and the app works exactly the same; Setup
+shows "Teamwork Graph: not connected" with the step below.
+
+- **Connect:** Atlassian Administration → Apps → the site → Connected apps → Airworthy →
+  Connections → Connect. There is no form: the source is the same Jira site. Removing the
+  connection removes its documents (Atlassian does this).
+- **One document per card:** title "Known issue in 4.2: PLN-4 · Holding", the version names as
+  labels (releases, "also in", the fix version), a link back to the defect, and text with the
+  state, whether it has an owner, what it rests on, the fix version, the reasons and how many
+  incoming bugs match. It is associated with the defect and the issues it rests on (at most 500,
+  the documented limit). Incoming bugs are counted, not associated: their security level is not
+  read on these passes.
+- **Written with the JQL cache:** triggers, releases, "Advance clock" and the five-minute
+  reconcile write the document, and only when the card's hash changed since the last write to
+  that connection. Opening a card sends no write (only a delete, for a card just withdrawn). A
+  withdrawn card's document is deleted, and so are the documents of the cards "Clean up example"
+  removes; a failed delete is kept and sent again by the reconcile.
+- **Never in the way:** a failed graph write is logged with a code only and never fails or delays
+  the card; the next reconcile sends it again. When every write fails with the same code on five
+  passes in a row, writes pause for that connection and are tried once an hour (a new or changed
+  connection starts again). Values computed with "Advance clock" are never published.
+- **Who can see it:** with `replicatesPermissions: false` the doc says every ingested object is
+  visible to every user in the workspace, and the connector can only name users and groups by its
+  own ids, not Jira's. So a document can't follow the project's permissions, and the app limits
+  what is written instead: off per project until a project admin turns it on (turning it off
+  deletes the project's documents); never for a card whose defect or a support has an issue
+  security level, or whose defect has a ship-policy label or component ("security", "data-loss"
+  by default), and such a card's document is deleted once that is seen; and only issue keys,
+  versions, dates and states, never a summary, owner name or customer note. On an asApp update, a
+  card whose defect the app can no longer read has its document deleted.
+- **Status:** built and tested with a fake graph client; connection checked on a live site:
+  pending. Not yet confirmed on a live site: that a connector works in an app installed by
+  link, the `associations` and `type.category` shapes (the guide and the SDK types differ; we
+  follow the SDK types), and icon resource paths. Notes:
+  [docs/ROVO-AND-GRAPH-NOTES.md](docs/ROVO-AND-GRAPH-NOTES.md).
 
 ## Architecture
 
@@ -100,10 +158,12 @@ Behaviour is pinned by the frozen fixtures in [test/fixtures/](test/fixtures/).
 ```
 src/frontend      UI Kit views (card, ship modal, release list + Setup). Wording applied here.
 src/handlers      Thin Forge glue: context -> validate payload -> one use case -> envelope
+                  (resolver, triggers, Rovo actions)
 src/application   Use cases (ship, decide, own it, list, triggers, reconcile, example setup)
 src/domain        Pure functions: evaluate, detector, grouping, matching, text rules. No I/O.
-src/ports         JSDoc contracts: JiraReader, JiraWriter, CardRepository, Clock, Permissions
-src/adapters      Jira REST (asUser / asApp), Forge KVS, clock, logger
+src/ports         JSDoc contracts: JiraReader, JiraWriter, CardRepository, Clock, Permissions,
+                  GraphPublisher
+src/adapters      Jira REST (asUser / asApp), Forge KVS, Teamwork Graph, clock, logger
 src/composition.js  The only place adapters are wired to use cases
 ```
 
@@ -115,6 +175,8 @@ src/composition.js  The only place adapters are wired to use cases
 | `jira:entityProperty` | JQL aliases over the cached properties |
 | `trigger` (`ignoreSelf: true`) | Issue created / updated, version released |
 | `scheduledTrigger` (five minutes) | Reconcile caches, past-due states, index repair |
+| `rovo:agent` + two `action` (GET) | The Airworthy agent: `get_known_issues`, `before_you_touch` (read only, asUser) |
+| `graph:connector` | Each card as a Teamwork Graph document (inert until an admin connects it) |
 
 ## Why it's deterministic
 
@@ -200,10 +262,11 @@ npm run check   # verify:frozen + lint:vocab + check:layers + npm test (also run
 
 | Scope | Used by |
 |---|---|
-| `read:jira-work` | Every card open, "Check now", the release list, the three event triggers and the five-minute reconcile (issues, changelogs, versions, links, `mypermissions`) |
+| `read:jira-work` | Every card open, "Check now", the release list, the three event triggers, the five-minute reconcile and both Rovo agent actions (issues, changelogs, versions, links, projects, `mypermissions`) |
 | `write:jira-work` | JQL cache properties; the "relates to" link on an incoming bug; "Bring the fix forward" (fix version edit); "Keep, with new terms" and "Withdraw it" (one comment each); "Set up example project" / "Clean up example" (example issues) |
 | `storage:app` | Forge KVS: cards, decisions, matches, move log, ship policy, example manifest |
 | `manage:jira-project` | "Set up example project" and "Clean up example" only: the example project's versions and components |
+| `read:object:jira`, `write:object:jira`, `delete:object:jira` | Teamwork Graph connector only: write and delete the card documents (the module doc lists all three). Unused until an organization admin connects it |
 | `write:project:jira`, `read:project:jira` | "Set up example project" and "Clean up example" only: create and delete the example project (Jira requires both granular scopes for this call). Granular scope chosen instead of the broader `manage:jira-configuration`; Jira also requires the person to be a Jira admin |
 
 Not requested: `manage:jira-configuration`, `read:jira-user`, any Confluence scope, any
@@ -217,6 +280,17 @@ external egress. The app talks to Jira only.
   stored per project, so an admin of one project can never loosen another's, and it is
   enforced in the use case, not only by a disabled button: "Can't be shipped as a known issue
   under your policy."
+- **Rovo actions read as the person asking.** The agent's actions read Jira `asUser`, so Jira
+  applies that person's own permissions. Identity is the `accountId` of the Forge context; the
+  inputs the model fills in are checked against the issue key, project key and version patterns
+  and only say what to look up. A key or project the person cannot see answers "Not found", and
+  a known issue whose defect they cannot read is left out of every list and count. No new scope:
+  the actions use `read:jira-work` only, and they never write.
+- **Teamwork Graph documents are workspace-wide, so they are opt-in and minimal.** The connector
+  cannot limit a document to the people who can see the defect in Jira (see Teamwork Graph
+  above), so nothing is written until a project admin turns it on, an issue under a security
+  level or with a ship-policy label is never written, and a document carries keys, versions,
+  dates and states only. Graph writes run as the app and are logged by code only.
 - **No metadata leaks through matches.** An incoming bug is matched asApp, but its card is
   rendered only when the viewer can read the defect it points to; otherwise the viewer sees
   nothing about it.
@@ -263,7 +337,8 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Example project setup | Built; runs on a live site (2026-11-15). Needs a Jira admin |
 | Battery replay against naive rules (`npm run eval`) | Built: naive rule chain 1/7 (2/7 states only) · Airworthy 7/7 |
 | "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
-| Rovo agent, Teamwork Graph connector | Planned (layer 2) |
+| Rovo agent (`get_known_issues`, `before_you_touch`) | Built, tested with fakes; to be run on a site with Rovo |
+| Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Built, tested with a fake graph client; connection checked on a live site: pending |
 | Scan the last 30 days of changelog | Planned (layer 3) |
 
 ## Live-site log

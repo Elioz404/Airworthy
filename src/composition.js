@@ -2,6 +2,8 @@
 // them. Built per invocation, so each invocation gets its own Jira time budget.
 import { asApp, asUser } from "@forge/api";
 import { kvs } from "@forge/kvs";
+// https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/set-objects/
+import { graph as teamworkGraph } from "@forge/teamwork-graph";
 import { makeUseCases } from "./application/index.js";
 import { makeHttp } from "./adapters/jira/http.js";
 import { makeJiraReader } from "./adapters/jira/reader.js";
@@ -10,6 +12,8 @@ import { makePermissions } from "./adapters/jira/permissions.js";
 import { makeExampleGateway } from "./adapters/jira/exampleGateway.js";
 import { makeCardRepository } from "./adapters/kvs/cardRepository.js";
 import { makeSettings } from "./adapters/kvs/settings.js";
+import { makeGraphPublisher } from "./adapters/graph/publisher.js";
+import { makeSiteInfo } from "./adapters/jira/siteInfo.js";
 import { makeProjectClock, systemClock } from "./adapters/clock.js";
 import { makeLogger } from "./adapters/logger.js";
 import { mapIssueCreated, mapIssueUpdated, mapVersionReleased } from "./adapters/jira/eventMapper.js";
@@ -43,6 +47,14 @@ export function buildPorts({ withUser }) {
     example: userHttp ? makeExampleGateway({ http: userHttp, appHttp }) : null,
     repo: makeCardRepository({ kvs }),
     settings,
+    // Teamwork Graph: inert until an admin connects it (graphSync.js).
+    graph: makeGraphPublisher({
+      client: teamworkGraph,
+      kvs,
+      siteUrl: () => makeSiteInfo({ http: appHttp }).baseUrl(),
+      logger,
+      now: () => systemClock.now(),
+    }),
   };
 }
 

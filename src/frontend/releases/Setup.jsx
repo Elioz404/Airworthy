@@ -1,4 +1,5 @@
-// Setup tab: example project, ship policy, "Advance clock", "Why the name" (SPEC 8.5, 11).
+// Setup tab: example project, ship policy, "Advance clock", Teamwork Graph status, "Why the name"
+// (SPEC 8.5, 11).
 import React, { useState } from "react";
 import { Button, ButtonGroup, Heading, Label, Spinner, Stack, Text, Textfield, useProductContext } from "@forge/react";
 import {
@@ -9,6 +10,11 @@ import {
   cleanupResultText,
   exampleKeyTakenText,
   FORBIDDEN_PROJECT_TEXT,
+  GRAPH_CONNECT_STEP_TEXT,
+  GRAPH_ON_NEXT_TEXT,
+  GRAPH_VISIBILITY_TEXT,
+  graphPublishingText,
+  graphStatusText,
   setupPreviewText,
 } from "../../domain/text/actionLines.js";
 import { call, useResolver } from "../shared/useResolver.js";
@@ -119,6 +125,33 @@ const AdvanceClock = ({ clock, onChanged }) => {
   );
 };
 
+// Teamwork Graph (layer 2): the connection is made by an organization admin; whether this
+// project is written to it is chosen here (Administer project, off by default).
+const TeamworkGraph = ({ graph, onChanged }) => {
+  const connected = graph?.connected === true;
+  const publishing = graph?.publishing === true;
+  const [state, setState] = useState({ busy: false, error: null, turnedOn: false });
+  const change = async (publish) => {
+    setState({ busy: true, error: null, turnedOn: false });
+    const res = await call("saveGraphPublishing", { publish });
+    setState({ busy: false, error: res.ok ? null : res.error, turnedOn: res.ok && publish });
+    if (res.ok) onChanged();
+  };
+  return (
+    <Stack space="space.075">
+      <Text weight="medium">{graphStatusText(connected)}</Text>
+      {!connected && <Text>{GRAPH_CONNECT_STEP_TEXT}</Text>}
+      <Text>{graphPublishingText(publishing)}</Text>
+      {state.turnedOn && connected && <Text size="small">{GRAPH_ON_NEXT_TEXT}</Text>}
+      {state.error && <ErrorState code={state.error.code} text={state.error.code === "FORBIDDEN" ? FORBIDDEN_PROJECT_TEXT : undefined} />}
+      <Button isDisabled={state.busy} onClick={() => change(!publishing)}>
+        {publishing ? "Stop writing this project" : "Write this project"}
+      </Button>
+      <Text size="small">{GRAPH_VISIBILITY_TEXT}</Text>
+    </Stack>
+  );
+};
+
 export const Setup = () => {
   const { data, error, loading, reload } = useResolver("getSetup");
   if (loading && !data) return <Spinner />;
@@ -137,6 +170,10 @@ export const Setup = () => {
         Advance clock
       </Heading>
       <AdvanceClock clock={data.clock} onChanged={reload} />
+      <Heading as="h3" size="small">
+        Teamwork Graph
+      </Heading>
+      <TeamworkGraph graph={data.graph} onChanged={reload} />
       <Heading as="h3" size="small">
         Why the name
       </Heading>

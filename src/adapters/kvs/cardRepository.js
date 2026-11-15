@@ -178,6 +178,13 @@ export function makeCardRepository({ kvs }) {
       ]);
     },
     countMatches: async (cardId) => (await getList(KEYS.matches(cardId))).length,
+    /** cardId -> incoming bug keys matched to it, for many cards in one batched read. */
+    async listMatchesFor(cardIds) {
+      const ids = uniq(cardIds);
+      if (ids.length === 0) return new Map();
+      const lists = await getLists(ids.map((id) => KEYS.matches(id)));
+      return new Map(ids.map((id) => [id, lists.get(KEYS.matches(id)) ?? []]));
+    },
 
     async logDecision(row) {
       await commit([

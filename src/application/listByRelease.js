@@ -9,7 +9,7 @@ import { readMoveLog } from "./moveLog.js";
 import { releaseRows } from "./viewModels.js";
 
 const MOVES_SHOWN = 5;
-const newestFirst = (cards) => [...cards].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+export const newestFirst = (cards) => [...cards].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 
 export function makeListByRelease(ports) {
   return async function listByRelease(_input, ctx) {

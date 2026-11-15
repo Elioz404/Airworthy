@@ -73,11 +73,13 @@ src/
     moveLog.js                 groupMove(log, move, releases) -> new log         (SPEC 8.2)
     decisions.js               decide(action, card, result, actor, now) -> Effects (SPEC 9)
     cache.js                   toKnownIssueProperty, toHoldingUpProperty, needsRewrite
+    text/graphLines.js         knownIssueDocument, graphAssociations (layer 2, 4.5)
   application/
     getCardForIssue.js  getHoldingUp.js  listByRelease.js
     proposeTerms.js     shipAsKnownIssue.js  ownIt.js  decide.js
     onIssueCreated.js   onIssueUpdated.js    onVersionReleased.js  reconcile.js
     setUpExampleProject.js  cleanUpExample.js
+    graphSync.js               Teamwork Graph: publish / remove card documents (layer 2, 4.5)
     viewModels.js              domain result -> structured view model (no strings)
     errors.js                  AppError + codes
     example/seed.js            example-project definition (data only, SPEC 11.1)
@@ -91,6 +93,9 @@ src/
       permissions.js           Permissions (mypermissions asUser)
       mappers.js               REST payload -> world shape; changelog merge (SPEC 4)
       eventMapper.js           Forge event -> domain event {eventId, key, changes, actor, at}
+      siteInfo.js              site base URL (serverInfo), for links from Teamwork Graph documents
+    graph/
+      publisher.js             GraphPublisher on an injected @forge/teamwork-graph client
     kvs/
       cardRepository.js        CardRepository on @forge/kvs
       settings.js              policy, example manifest
@@ -99,6 +104,7 @@ src/
   handlers/
     resolver.js                resolver definitions (one per use case)
     triggers.js                onIssueCreated / onIssueUpdated / onVersionReleased
+    graph.js                   graph:connector onConnectionChange
     scheduled.js               reconcile entry point
     validation/
       schemas.js               payload schemas per resolver
@@ -221,6 +227,7 @@ use cases.
 | `by-project:<projectId>` | `[cardId]` |
 | `decision:<cardId>:<at>` | SPEC 9 decision row |
 | `match:<incomingKey>` | `{cardId, matchedBy, at}` |
+| `matches:<cardId>` | `[incomingKey]` incoming bugs matched to a card (count on the card, associations in the graph) |
 | `move:<projectId>:<ms>:<issueKey>:<n>` | one row per fix version move; grouped into SPEC 8.2 entries when read, so concurrent events never overwrite each other; pruned daily to the newest 200 |
 | `releases-pending` | `[{projectId, version, at, offset}]` releases whose "also in V" update did not finish inside its trigger; the scheduled job resumes them |
 | `event:<eventId>:<cardId>` | idempotency marker; pruned by the scheduled job after 30 days |
@@ -229,6 +236,12 @@ use cases.
 | `settings:clock:<projectId>` | `{days}` simulated days ("Advance clock"), 1 to 60; absent = real clock; changed only with Administer project on that project |
 | `reconcile:cursor`, `reconcile:pruned-at` | scheduled job position `{project, card}` and last daily prune |
 | `example:<projectId>` | ids of every item Setup created |
+| `graph:connection` | `{connectionId, at}` Teamwork Graph connection (layer 2); absent = not connected |
+| `graph:site` | `{url}` site base URL for document links, read once from `serverInfo` |
+| `graph:object:<cardId>` | `{hash, connectionId, at}` last document written for a card; deleted with the document |
+| `graph:pending-delete` | `{ids}` card ids whose document delete failed; sent again by the reconcile (at most 1,000) |
+| `graph:pause` | `{connectionId, code, count, triedAt}` passes in a row in which every write failed with one code |
+| `settings:graph:<projectId>` | `{publish: true, by, at}` the project writes to the Teamwork Graph; absent = off (the default) |
 
 Reads of many keys use `kvs.batchGet` in chunks of 20; prunes use `kvs.batchDelete`.
 Multi-key updates (card + indexes) use `kvs.transact` when available; otherwise the card is
@@ -255,6 +268,67 @@ people; display names are rendered by UI Kit `User` at view time.
 - `Permissions.can(issueKey, ["EDIT_ISSUES"])`: asUser `GET /rest/api/3/mypermissions`.
   Checked before any asApp-backed write a viewer triggers (card writes in KVS).
 
+### 4.5 GraphPublisher (layer 2, `@forge/teamwork-graph`)
+
+Optional port (`ports.graph`). The adapter (`src/adapters/graph/publisher.js`) takes the SDK
+client from the composition root, so tests run the real adapter on a fake client.
+
+- **Connection.** `graph:connector` calls `onConnectionChange` with `CREATED`, `UPDATED` or
+  `DELETED` and a `connectionId` (top level in the doc's table, under `body` in its example;
+  both read). The id is kept in `graph:connection`; `DELETED` clears it. No connection: every
+  graph call is skipped, and the only cost is one KVS read per invocation that evaluates cards.
+- **Where it is written.** `syncKnownIssue` (the same step that rewrites `knownIssue`) hands
+  every card it keeps current to `publishCards`: triggers, release, "Advance clock" and the
+  five-minute reconcile write. A card open (viewer read) sends deletes only, so a page view never
+  waits on graph writes. Values computed with a simulated clock are not published.
+- **What may be published.** `mayPublish`: the project turned it on in Setup
+  (`settings:graph:<projectId>`, Administer project, off by default); neither the defect nor a
+  `done` support has an issue security level (`security` field, kept as `secured` only); the
+  defect has no label or component of the project's ship policy. Every other card, a withdrawn
+  card and, on asApp passes, a card whose defect is gone, has its document deleted. Turning a
+  project off deletes its documents at once.
+- **Idempotency.** `knownIssueDocument` hashes the card's evaluation hash, state, releases,
+  "also in", whether it has an owner, the incoming count, the title, the labels and the
+  association list. `publish` writes only documents
+  whose hash, or connection, differs from `graph:object:<cardId>`, and stores the hash only after
+  the SDK reports the object was taken. So nothing is written twice, a failed or rejected write is
+  sent again by the next run (reconcile at the latest, even when `knownIssue` is already
+  current), and a new connection gets every card again. A rejection whose `entityId` names no
+  id of the batch (the field name is not documented) counts the whole batch as failed. `updateSequenceNumber` is the write
+  instant in epoch ms.
+- **Delete.** A withdrawn card, a card replaced by "Ship as a known issue" and the cards
+  "Clean up example" removes are deleted with `deleteObjectsByExternalId`, only where a document
+  was written. A failed delete goes to `graph:pending-delete`, which the reconcile sends again.
+  A deleted connection takes its documents with it (Atlassian does this).
+- **Pause.** When every write of a run fails with one code on five passes in a row, writes pause
+  for that connection (`graph:pause`): one try an hour; a success or a connection change clears it.
+- **Limits.** At most 100 objects per `setObjects` call and 100 ids per delete call; at most 500
+  associations per object (defect, then `done` supports; incoming bugs are only counted). Ingest is
+  rate-limited to 1,500 objects a minute per app and site; only changed cards are sent, and a
+  burst over the limit is a failed write that the next reconcile sends again.
+- **Failure isolation.** `publishCards` and `removeCards` catch everything and log
+  `graph.sync.skipped` / `graph.write.skipped` / `graph.delete.skipped` with a code and count
+  only. A card write, a decision or a page view never fails because of the graph.
+- **Visibility.** Teamwork Graph access lists name users and groups by the connector's own ids,
+  `CONTAINER` is only described for Confluence spaces, and nothing documents inheriting a Jira
+  issue's permissions through associations. The only option that fits is `ATLASSIAN_WORKSPACE`
+  (anyone in the workspace, Confluence-only users included), so publishing is opt-in per project
+  and filtered (above), and documents are minimal: keys, versions, dates, states, reasons with
+  people as "someone". No summary, owner, customer note or account id. Revisit if per-issue
+  visibility is documented.
+- **VERIFY on a live site.** Connector use in an app installed by link; `associations.set` as a
+  list (SDK types) vs one object (relationships guide); `type.category` upper case (SDK types)
+  vs lower case (document page); icon resource paths in the module (the doc shows https URLs
+  only); the `security` field id; the field name inside a rejection's `entityId`.
+
+Docs: module https://developer.atlassian.com/platform/forge/manifest-reference/modules/teamwork-graph-connector/,
+`setObjects` https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/set-objects/,
+`deleteObjectsByExternalId` https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/delete-objects-by-external-id/,
+document https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-types-connectors/document/,
+access lists https://developer.atlassian.com/platform/teamwork-graph/permissions-and-access-control-lists/,
+associations https://developer.atlassian.com/platform/teamwork-graph/create-relationships/,
+rate limits https://developer.atlassian.com/platform/teamwork-graph/rate-limits/.
+
 ---
 
 ## 5. Application (`src/application/`)
@@ -277,11 +351,13 @@ issueKey?, projectId?, timezone}` comes from the Forge context, never from the p
 | `reconcile` (scheduled) | Resumes pending releases first, then a `{project, card}` cursor over `by-project` lists in chunks of 50: batched index check and repair, one asApp world per chunk, rewrite stale or edited caches, past-due states. The time budget is checked before every chunk (20 s minus a 3 s margin) and the cursor is saved before stopping. Old `event:` markers and move rows are pruned at most once a day. |
 | `setUpExampleProject` | `confirm:false` returns "Will create: 1 project, 4 versions, 5 issues" from `seed.js`; `confirm:true` creates items asUser, stores every created id in `example:<projectId>`, creates the example cards. |
 | `cleanUpExample` | Deletes exactly the ids in `example:<projectId>` (never a label search), then the cards; returns the count left (0 -> "Nothing left behind"). |
+| `getKnownIssues` (Rovo action) | Read only. `{issueKey}`: the issue's own card, its match and the cards resting on it; `{projectKey, version|component}`: `findProject` asUser, then that project's cards (newest 200). One asUser world, `evaluate` per card, cards whose defect the person cannot read are dropped; a hidden key or project is `NOT_FOUND`. Text from `domain/text/agentLines.js` (UTC), at most 20 items and 16 KB. No cache write. |
+| `beforeYouTouch` (Rovo action) | Read only. Cards with a `done` support on the key, evaluated asUser and passed to `supportView`; the sentence "Holding up N known issues in ...; owners ...; moving it out of Done asks them to decide." or "Nothing rests on K." |
 
 Errors: `AppError{code, status}` with codes `INVALID_INPUT`, `FORBIDDEN`, `NOT_FOUND`,
 `POLICY_BLOCKED`, `CONFLICT`, `PENDING_WRITE`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`,
 `STORAGE_NOT_READY`. Resolvers return `{ok:true, data}` or `{ok:false, error:{code}}`; the
-frontend maps codes to SPEC strings. Stack traces stay in logs.
+frontend maps codes to SPEC strings. Rovo actions (`src/handlers/rovo.js`) return the use case JSON, or `{found:false, error, message}` with "not-found", "invalid-input" or "unavailable"; the consent error is rethrown. Stack traces stay in logs.
 
 ---
 
@@ -346,6 +422,10 @@ against its schema -> call the use case -> return the envelope.
 | `trigger` `avi:jira:created:issue`, `avi:jira:updated:issue`, `avi:jira:released:version` (`ignoreSelf: true`) | `triggers` |
 | `scheduledTrigger` reconcile, `interval: fiveMinute` | `scheduled` |
 
+Layer 2: `rovo:agent` with two GET `action` modules (`agent-known-issues-fn`,
+`agent-before-touch-fn`), and `graph:connector` known-issues-connector (`graph-connection-fn`,
+`atlassian:document`, `syncFidelity: mirror`, no form). Nothing in layer 1 depends on them.
+
 A queue consumer (`@forge/events`) is added only if a single trigger invocation cannot finish
 the affected cards inside the time budget; until then `onIssueUpdated` processes cards in
 bounded batches and leaves the rest to `reconcile`.
@@ -361,6 +441,8 @@ bounded batches and leaves the rest to `reconcile`.
 | `storage:app` | every use case that touches cards, policy, intents, markers | Forge KVS |
 | `manage:jira-project` | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project's versions and components |
 | `write:project:jira` (granular) | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project. Checked on a live site: project creation needs this (or the broader `manage:jira-configuration`) plus the Jira admin global permission |
+
+| `read:object:jira`, `write:object:jira`, `delete:object:jira` | `publishCards`, `removeCards` (layer 2) | Teamwork Graph connector: write and delete card documents; all three are listed by the module doc. Adding them made the deploy a major version that an admin must agree to |
 
 Not requested: `read:jira-user` (owners render through UI Kit `User`), `manage:jira-configuration`,
 any Confluence or user-write scope. Every scope in `JUDGES.md` must match `manifest.yml`

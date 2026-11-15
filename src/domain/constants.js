@@ -92,6 +92,19 @@ export const LIMITS = Object.freeze({
   MAX_POLICY_ENTRIES: 50,
 });
 
+// Answers of the Rovo agent actions (get_known_issues, before_you_touch): a few items and a
+// small JSON body, far under the 5 MB action data limit, so the agent reads them whole.
+// https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
+export const AGENT_LIMITS = Object.freeze({ MAX_ITEMS: 20, MAX_BYTES: 16_384, MAX_SUMMARY: 200 });
+
+// Teamwork Graph writes (layer 2). Documented limits: at most 500 associations per object
+// (https://developer.atlassian.com/platform/teamwork-graph/create-relationships/), 1-100 objects
+// per setObjects call
+// (https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/set-objects/),
+// 1-100 ids per deleteObjectsByExternalId call
+// (https://developer.atlassian.com/platform/teamwork-graph/connector-reference/object-operations/delete-objects-by-external-id/).
+export const GRAPH_LIMITS = Object.freeze({ MAX_ASSOCIATIONS: 500, OBJECTS_PER_CALL: 100, IDS_PER_DELETE: 100 });
+
 export const DEFAULT_POLICY = Object.freeze({ labels: ["security", "data-loss"], components: [] });
 
 export const DAY_MS = 86_400_000;

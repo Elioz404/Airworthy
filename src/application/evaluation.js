@@ -12,6 +12,7 @@ import {
 } from "../domain/index.js";
 import { forEachLimited } from "./parallel.js";
 import { timeForCards } from "./projectTime.js";
+import { publishCards } from "./graphSync.js";
 
 export const doneKeysOf = (card) => (card.restsOn ?? []).filter((s) => s.kind === SUPPORT_KINDS.DONE).map((s) => s.key);
 const fixVersionsOf = (card) => (card.restsOn ?? []).filter((s) => s.kind === SUPPORT_KINDS.FIX_IN).map((s) => s.version);
@@ -54,15 +55,26 @@ const touchesUnreadable = (card, world) => {
 
 /**
  * Rewrites `knownIssue` on each defect whose stored value is stale. On viewer (asUser) paths
- * pass `skipUnreadable: true`: what the viewer cannot see never overwrites the app's cache.
+ * pass `skipUnreadable: true`: what the viewer cannot see never overwrites the app's cache, and
+ * the Teamwork Graph only gets deletes (graphSync.js). On asApp paths a card whose defect or a
+ * support is gone or unreadable has its graph document deleted; a viewer's limited sight never
+ * deletes one.
  * @returns {Promise<Set<string>>} defect keys rewritten
  */
-export async function syncKnownIssue({ writer, logger }, evaluated, world, { skipUnreadable }) {
+export async function syncKnownIssue(ports, evaluated, world, { skipUnreadable }) {
+  const { writer, logger } = ports;
   const rewritten = new Set();
   const stale = [];
-  for (const { card, result, simulatedDays } of evaluated) {
-    if (!world.issues[card.defect]) continue;
+  const current = [];
+  const lost = []; // asApp only: cards whose issues the app can no longer read
+  for (const entry of evaluated) {
+    const { card, result, simulatedDays } = entry;
+    if (!world.issues[card.defect]) {
+      if (!skipUnreadable) lost.push(card.id);
+      continue;
+    }
     if (skipUnreadable && touchesUnreadable(card, world)) continue;
+    current.push(entry);
     const fresh = toKnownIssueProperty(card, result, isSimulated({ simulatedDays }));
     if (!needsRewrite(world.issues[card.defect].properties?.[PROPERTY_KEYS.KNOWN_ISSUE] ?? null, fresh)) continue;
     stale.push({ card, fresh });
@@ -75,6 +87,9 @@ export async function syncKnownIssue({ writer, logger }, evaluated, world, { ski
       logger.warn("cache.write.skipped", { cardId: card.id, code: e.code });
     }
   });
+  // Same cards, same pass: the Teamwork Graph document follows the card (graphSync.js). It keeps
+  // its own hashes, so a graph write that failed is sent again even when the property is current.
+  await publishCards(ports, current, world, { write: !skipUnreadable, removeIds: lost });
   return rewritten;
 }
 

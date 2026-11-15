@@ -12,6 +12,12 @@ export const ISSUE_FIELDS = Object.freeze([
   "issuelinks",
   "project",
   "summary",
+  // Issue security level ("Work item security" in the UI). Only whether one is set is kept: a
+  // card on such an issue, or resting on one, is never written to the Teamwork Graph.
+  // https://support.atlassian.com/jira-cloud-administration/docs/configure-issue-security-schemes/
+  // https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-security-level/
+  // VERIFY on a live site: the system field id is "security" and it is null when no level is set.
+  "security",
 ]);
 
 const isDoneStatus = (status) => status?.statusCategory?.key === "done";
@@ -69,6 +75,7 @@ export function mapIssue(raw, bugTypeIds) {
       affectsVersions: names(f.versions),
       links: (Array.isArray(f.issuelinks) ? f.issuelinks : []).map((l) => mapLink(l, bugTypeIds)).filter(Boolean),
       projectId: f.project?.id ? String(f.project.id) : null,
+      secured: f.security != null,
       properties: raw.properties && typeof raw.properties === "object" ? raw.properties : {},
     },
     versions: fixVersionObjects.map((v) => ({

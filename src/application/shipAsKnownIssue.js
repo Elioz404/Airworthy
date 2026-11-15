@@ -3,6 +3,7 @@
 import { ORIGINS } from "../domain/index.js";
 import { AppError, ERROR_CODES } from "./errors.js";
 import { viewDefectCard } from "./getCardForIssue.js";
+import { removeCards } from "./graphSync.js";
 import { readDefect, requireEditable, requireKnownReleases, requirePolicyAllows, requireValidTerms } from "./guards.js";
 
 export const explicitCardId = (defectKey) => `c-${defectKey}`;
@@ -36,7 +37,10 @@ export function makeShipAsKnownIssue(ports) {
       customerNote: input.customerNote ?? "",
       createdAt: now,
     };
-    if (existing && existing.id !== card.id) await ports.repo.deleteCard(existing);
+    if (existing && existing.id !== card.id) {
+      await ports.repo.deleteCard(existing);
+      await removeCards(ports, [existing.id]);
+    }
     await ports.repo.saveCard(card, existing && existing.id === card.id ? existing : null);
     ports.logger.info("card.shipped", { cardId: card.id });
     return viewDefectCard(ports, card);

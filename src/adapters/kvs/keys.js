@@ -32,4 +32,13 @@ export const KEYS = Object.freeze({
   example: (projectKey) => safe(`example:${projectKey}`),
   cursor: () => "reconcile:cursor",
   lastPrune: () => "reconcile:pruned-at",
+  // Teamwork Graph (layer 2): the connection, the site address used for links, and per card the
+  // hash and connection of the last document written, so an unchanged card is never sent again.
+  graphConnection: () => "graph:connection",
+  graphSite: () => "graph:site",
+  graphObject: (cardId) => safe(`graph:object:${cardId}`),
+  // Failed deletes still to be sent, the write pause, and each project's choice to publish.
+  graphPendingDelete: () => "graph:pending-delete",
+  graphPause: () => "graph:pause",
+  graphProject: (projectId) => safe(`settings:graph:${projectId}`),
 });

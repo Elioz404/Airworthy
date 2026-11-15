@@ -79,3 +79,13 @@ export const CLOCK_HELP_TEXT =
   "Moves this project's clock forward to show what happens when a due date passes with nobody touching anything. Only evaluation moves: times written to Jira stay real.";
 export const clockLimitText = (max) => `The clock can't move more than ${days(max)} ahead. Reset it first.`;
 export const FORBIDDEN_PROJECT_TEXT = "You need Administer project permission on this project to change this.";
+
+// Setup: Teamwork Graph connection (layer 2).
+export const graphStatusText = (connected) => `Teamwork Graph: ${connected ? "connected" : "not connected"}`;
+export const GRAPH_CONNECT_STEP_TEXT =
+  "To connect, an organization admin opens Atlassian Administration > Apps > the site > Connected apps > Airworthy > Connections and selects Connect. Without a connection the app works as before.";
+export const GRAPH_VISIBILITY_TEXT =
+  "Everyone in the organization can find what is written to the Teamwork Graph in Search and Rovo, including people who can't open this project in Jira. So it is off until a project admin turns it on here, and even then a known issue is left out when its bug or an issue it rests on has an issue security level, or when the bug has a label or component from the policy above. What is written holds issue keys, versions, dates and states only; the summary, owner and customer note stay in Jira.";
+export const graphPublishingText = (on) =>
+  on ? "This project's known issues are written to the Teamwork Graph." : "This project's known issues are not written to the Teamwork Graph.";
+export const GRAPH_ON_NEXT_TEXT = "They are written within five minutes, on the next scheduled update.";

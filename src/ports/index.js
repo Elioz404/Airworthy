@@ -29,6 +29,7 @@
  * @property {string[]} affectsVersions
  * @property {{key:string, isBug:boolean, done:boolean}[]} links
  * @property {string} projectId
+ * @property {boolean} [secured]  an issue security level is set (never published to the graph)
  * @property {{knownIssue?:object, holdingUp?:object}} properties  cached values (comparison only)
  *
  * @typedef {{issues: Object<string, WorldIssue>, versions: Object<string, {released:boolean,
@@ -46,6 +47,8 @@
  *   `withChangelog: false` skips the changelog read (detection paths need no actor/at)
  * @property {(projectId:string) => Promise<(Version & {order:number})[]>} listProjectVersions
  * @property {(versionId:string) => Promise<Version|null>} getVersion  null when it cannot be read
+ * @property {(projectKey:string) => Promise<{id:string, key:string}|null>} findProject  null when the
+ *   project does not exist or this identity cannot see it
  *   One reader serves one invocation and fetches each issue, changelog and version list once.
  * @property {(keys:string[]) => void} forget  drop what was read for these issues (after a write)
  * @property {(key:string, propertyKey:string, value:object) => void} noteProperty  a property written
@@ -85,6 +88,7 @@
  * @property {(incomingKey:string) => Promise<object|null>} getMatch
  * @property {(match:{cardId, incomingKey, matchedBy, at}) => Promise<void>} saveMatch
  * @property {(cardId:string) => Promise<number>} countMatches
+ * @property {(cardIds:string[]) => Promise<Map<string,string[]>>} listMatchesFor  cardId -> incoming keys
  * @property {(row:object) => Promise<void>} logDecision
  * @property {(cardId:string) => Promise<object|null>} lastDecision
  * @property {(projectId:string, moves:Move[]) => Promise<void>} appendMoves  one row per move
@@ -111,6 +115,8 @@
  * @property {(projectId:string, policy:{labels:string[], components:string[]}) => Promise<void>} savePolicy
  * @property {(projectId:string) => Promise<number>} getClockOffset  simulated days, 0 = real clock
  * @property {(projectId:string, days:number) => Promise<void>} saveClockOffset  0 deletes
+ * @property {(projectId:string) => Promise<boolean>} getGraphPublishing  Teamwork Graph on for the project (default off)
+ * @property {(projectId:string, publish:boolean, by:string, at:string) => Promise<void>} saveGraphPublishing  false deletes
  * @property {(projectKey:string) => Promise<object|null>} getExample  example-project manifest
  * @property {(projectKey:string, manifest:object|null) => Promise<void>} saveExample  null deletes
  * @property {() => Promise<{project:number, card:number}|null>} getCursor  reconcile position
@@ -133,6 +139,22 @@
  *   asApp: the setup's own fix move, attributed to "example setup", not to the person
  * @property {(issueId:string) => Promise<boolean>} deleteIssue   false when already gone
  * @property {(projectId:string) => Promise<boolean>} deleteProject
+ */
+
+/**
+ * @typedef {{id:string, defect:string, title:string, header:string, text:string,
+ *   labels:string[], associations:string[], createdAt:string, hash:string}} GraphDocument  one card (domain/text/graphLines.js)
+ *
+ * @typedef {object} GraphPublisher  Teamwork Graph connector, asApp (layer 2; optional port)
+ * @property {() => Promise<{connectionId:string}|null>} connection  null until an admin connects
+ * @property {() => Promise<{connected:boolean}>} status
+ * @property {(change:{action:"CREATED"|"UPDATED"|"DELETED", connectionId:string, at:string}) => Promise<boolean>} saveConnection
+ * @property {(docs:GraphDocument[]) => Promise<{written:number, failed:number}>} publish
+ *   writes only documents whose hash changed since the last write to this connection; never
+ *   throws for a graph failure, a failed document is written on a later pass
+ * @property {(cardIds:string[]) => Promise<{removed:number, failed:number}>} remove
+ *   deletes the documents written for these cards; a failed delete is kept for a retry
+ * @property {() => Promise<string[]>} pendingRemovals  card ids whose delete is still to be sent
  */
 
 /**

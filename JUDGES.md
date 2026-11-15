@@ -151,7 +151,13 @@ labels = airworthy-example
   so a property edited by REST is repaired within that interval (`--reconcile clock`: 6/7).
   More in [README.md](README.md#battery-airworthy-against-a-naive-rule-chain).
 
-Not available yet (planned): a Rovo agent answering "Can I close PLN-1?". A real due date
+- **Rovo agent.** If your site has Rovo: open Rovo Chat → Browse agents → **Airworthy** and ask
+  "Can I close PLN-1?". It answers from the same evaluation as the card: "Holding up 3 known
+  issues in 4.1 and 4.2; owners Ana R. and Luis P.; moving it out of Done asks them to decide."
+  Also try "Which known issues are in 4.2?" and, after step 3, "Why does PLN-4 need a decision?".
+  The agent only reads, as you: an issue you cannot see answers "Not found".
+
+A real due date
 passing is picked up by the five-minute reconcile with nobody touching anything ("Past due ·
 &lt;date&gt;").
 
@@ -159,9 +165,11 @@ passing is picked up by the five-minute reconcile with nobody touching anything 
 
 | Scope | Used by |
 |---|---|
-| `read:jira-work` | Every card open, "Check now", the release list, the three event triggers and the five-minute reconcile: issues, changelogs, versions, links, your permissions |
+| `read:jira-work` | Every card open, "Check now", the release list, the three event triggers, the five-minute reconcile and the Rovo agent's read-only actions: issues, changelogs, versions, links, projects, your permissions |
 | `write:jira-work` | JQL cache properties; the "relates to" link on a matching bug; "Bring the fix forward" (fix version edit); "Keep, with new terms" and "Withdraw it" (one comment each); "Set up example project" / "Clean up example" (example issues) |
 | `storage:app` | Forge KVS: cards, decisions, matches, fix version moves, policy, simulated clock days, the list of example items |
 | `manage:jira-project` | "Set up example project" and "Clean up example" only: the example project, its versions and components |
+| `write:project:jira`, `read:project:jira` | "Set up example project" and "Clean up example" only: create and delete the example project (Jira also requires a Jira admin) |
+| `read:object:jira`, `write:object:jira`, `delete:object:jira` | Teamwork Graph connector only (layer 2, off the judge path): write and delete one document per known issue. Nothing is written unless an organization admin connects it |
 
 No `manage:jira-configuration`, no user-read scope, no external egress.

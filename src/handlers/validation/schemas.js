@@ -85,6 +85,10 @@ export const SCHEMAS = Object.freeze({
     if (!SIMULATED_CLOCK.STEPS_DAYS.includes(v.advanceDays)) fail("advanceDays");
     return { advanceDays: v.advanceDays };
   },
+  graphPublishing(p) {
+    const v = onlyFields(p, ["publish"]);
+    return { publish: bool(v.publish, "publish") };
+  },
   policy(p) {
     const v = onlyFields(p, ["labels", "components"]);
     return { labels: names(v.labels, "labels"), components: names(v.components, "components") };

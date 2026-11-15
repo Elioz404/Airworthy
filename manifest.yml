@@ -79,6 +79,85 @@ modules:
       function: reconcile-fn
       interval: fiveMinute
 
+  # Layer 2: Rovo agent with two read-only GET actions over the same read path as the card
+  # (asUser). Only used on sites where Rovo is on; nothing else depends on it.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/
+  rovo:agent:
+    - key: airworthy-agent
+      name: Airworthy
+      description: Answers which known issues an issue, release or component is part of, who owns them, and what changing an issue would put in front of its owners. Read only.
+      prompt: resource:agent-prompt;prompt.txt
+      conversationStarters:
+        - Can I close PLN-1?
+        - Which known issues are in 4.2?
+        - Why does PLN-4 need a decision?
+      actions:
+        - get_known_issues
+        - before_you_touch
+
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
+  action:
+    - key: get_known_issues
+      name: Get known issues
+      function: agent-known-issues-fn
+      actionVerb: GET
+      description: Lists known issues for a Jira issue, a version of a project or a component of a project, with state, owner, terms, reasons, due date, fix version and customer note. Give issueKey, or version or component with projectKey.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: A Jira issue key such as PLN-4. Leave empty when asking about a version or a component.
+        version:
+          title: Version name
+          type: string
+          required: false
+          description: A release (fix or affects version) name such as 4.2. Needs projectKey.
+        component:
+          title: Component name
+          type: string
+          required: false
+          description: A component name such as Google sync. Needs projectKey.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: The Jira project key such as PLN, used with version or component.
+    - key: before_you_touch
+      name: Before you touch
+      function: agent-before-touch-fn
+      actionVerb: GET
+      description: Says whether changing, closing or moving a Jira issue would affect known issues - how many rest on it, in which releases, who owns them - or that nothing rests on it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key such as PLN-1.
+
+  # Layer 2: each card written to the Teamwork Graph as one document, associated with the defect
+  # and the issues it rests on. Inert until an organization admin connects it (Atlassian
+  # Administration > Apps > the site > Connected apps > Airworthy > Connections) and a project
+  # admin turns it on for the project in Setup; issues under a security level are never written.
+  # No form: the source is this Jira site, so there is nothing to ask the admin.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/teamwork-graph-connector/
+  graph:connector:
+    - key: known-issues-connector
+      name: Airworthy known issues
+      icons:
+        # VERIFY: the module doc shows https URLs only; a resource path is not documented for it.
+        light: resource:graph-icons;icon-light.svg
+        dark: resource:graph-icons;icon-dark.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        replicatesPermissions: false # documents are visible to the whole workspace (README, Teamwork Graph)
+        syncFidelity: mirror # created, updated and deleted with the card
+        supportsIncrementalSync: true # only cards whose hash changed are sent
+      datasource:
+        onConnectionChange:
+          function: graph-connection-fn
+
   function:
     - key: resolver
       handler: index.handler
@@ -90,6 +169,12 @@ modules:
       handler: index.onVersionReleased
     - key: reconcile-fn
       handler: index.reconcile
+    - key: agent-known-issues-fn
+      handler: index.getKnownIssues
+    - key: agent-before-touch-fn
+      handler: index.beforeYouTouch
+    - key: graph-connection-fn
+      handler: index.onGraphConnectionChange
 
 resources:
   - key: card
@@ -98,6 +183,11 @@ resources:
     path: src/frontend/ship/index.jsx
   - key: releases
     path: src/frontend/releases/index.jsx
+  # A folder: the agent prompt is resource:agent-prompt;prompt.txt (rovo:agent doc above).
+  - key: agent-prompt
+    path: resources/agent
+  - key: graph-icons
+    path: resources/graph
 
 permissions:
   scopes:
@@ -107,6 +197,11 @@ permissions:
     - manage:jira-project # "Set up example project" / "Clean up example" only: versions, components
     - write:project:jira # granular, "Set up example project" / "Clean up example" only: create and delete the example project (Jira also requires the person to be a Jira admin)
     - read:project:jira # granular, required together with write:project:jira by the create-project endpoint
+    # Teamwork Graph connector (module doc above): write and delete the card documents; read is
+    # listed by the doc for every connector.
+    - read:object:jira
+    - write:object:jira
+    - delete:object:jira
 
 app:
   id: ari:cloud:ecosystem::app/181ef1e9-eb91-4c4c-8b78-0dbf19b05f4f

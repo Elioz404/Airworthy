@@ -12,8 +12,10 @@ import { makeOnVersionReleased } from "./onVersionReleased.js";
 import { makeReconcile } from "./reconcile.js";
 import { makeSetUpExampleProject } from "./setUpExampleProject.js";
 import { makeCleanUpExample } from "./cleanUpExample.js";
-import { makeGetSetup, makeSavePolicy } from "./managePolicy.js";
+import { makeGetSetup, makeSaveGraphPublishing, makeSavePolicy } from "./managePolicy.js";
 import { makeAdvanceClock } from "./simulatedClock.js";
+import { makeBeforeYouTouch, makeGetKnownIssues } from "./agentAnswers.js";
+import { makeOnGraphConnectionChange } from "./graphSync.js";
 
 export function makeUseCases(ports) {
   return {
@@ -32,6 +34,10 @@ export function makeUseCases(ports) {
     cleanUpExample: makeCleanUpExample(ports),
     getSetup: makeGetSetup(ports),
     savePolicy: makeSavePolicy(ports),
+    saveGraphPublishing: makeSaveGraphPublishing(ports),
     advanceClock: makeAdvanceClock(ports),
+    getKnownIssues: makeGetKnownIssues(ports),
+    beforeYouTouch: makeBeforeYouTouch(ports),
+    onGraphConnectionChange: makeOnGraphConnectionChange(ports),
   };
 }

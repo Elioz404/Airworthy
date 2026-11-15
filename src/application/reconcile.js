@@ -1,13 +1,14 @@
 // Scheduled reconcile (SPEC 10.1, 10.3): finish releases a trigger could not, rewrite stale or
 // edited caches, surface past-due states with no human event, repair indexes from cards, and
-// once a day prune old idempotency markers and move rows. Work runs in chunks; the time budget
-// is checked before each one and the position {project, card} is stored, so a large project is
-// resumed where it stopped instead of starting over on every run.
+// once a day prune old idempotency markers and move rows; send again failed graph deletes. Work
+// runs in chunks; the time budget is checked before each one and the position {project, card} is
+// stored, so a large project is resumed where it stopped instead of starting over on every run.
 import { DAY_MS, LIMITS } from "../domain/index.js";
 import { msBetween, toMs } from "../domain/instant.js";
 import { applyRelease } from "./applyRelease.js";
 import { isTimeBudgetError, startBudget } from "./budget.js";
 import { refreshCards, withPeers } from "./evaluation.js";
+import { retryRemovals } from "./graphSync.js";
 
 const CHUNK = 50;
 
@@ -70,6 +71,8 @@ export function makeReconcile(ports) {
       }
     }
     await settings.saveCursor(null);
+    // Teamwork Graph deletes that failed earlier (clean up, a replaced card): sent again here.
+    if (!outOfTime()) await retryRemovals(ports);
     const pruned = outOfTime() ? 0 : await pruneIfDue(ports, projectIds);
     logger.info("reconcile.done", { count: refreshed, pruned });
     return { refreshed, done: true };

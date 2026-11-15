@@ -79,7 +79,7 @@ export const card = (defect, over = {}) => ({
  * behind the real per-project clock (simulated days come from the real settings adapter).
  */
 export async function setup({ cards = [], issues = plannerIssues(), versions = plannerVersions(), hidden = [] } = {}) {
-  const jira = makeFakeJira({ issues, versions, projectVersions: { [PROJECT]: projectVersionList(versions) } });
+  const jira = makeFakeJira({ issues, versions, projectVersions: { [PROJECT]: projectVersionList(versions) }, projects: { PLN: PROJECT } });
   const kvs = makeMemoryKvs();
   const repo = makeCardRepository({ kvs });
   const settings = makeSettings({ kvs });
