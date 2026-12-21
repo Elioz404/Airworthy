@@ -4,8 +4,9 @@ Five steps, Jira only, one site, **about five minutes** once the app is installe
 happens in a fictional company-managed project, **Planner Web** (key `PLN`), about calendar sync.
 
 The quoted strings are the exact text the app shows. Times show as `HH:MM` in your time zone.
-Dates such as "Dec 4" depend on the day you run setup (setup day + 21 days, in UTC). An earlier
-build was run through these steps on a live site, up to the 4.3 release in step 5; see the
+Dates such as "Dec 4" depend on the day you run setup (setup day + 21 days, in UTC). Production
+`4.0.0` (installed via the link below on an English Jira Cloud site) was run across all five
+steps end to end, including the Rovo agent, "Advance clock" and "Clean up example"; see the
 [Live-site log](README.md#live-site-log).
 
 ## Before you start
@@ -158,13 +159,14 @@ is still in 4.4, and only a decision changes that.
 If the card has not changed, wait a few seconds and press **"Check now"**.
 
 In the project's **Releases**, release **4.3**. PLN-2, PLN-3 and the bug from step 2 show
-"Fixed in 4.3". PLN-4 (still open) shows "Known issue in 4.2 · Needs a decision · also in 4.3".
+"Fixed in 4.3". PLN-4 (still open) shows
+"Known issue in 4.2 and 4.3 · Needs a decision · also in 4.3".
 
 On PLN-4 press **"Keep, with new terms"**. The proposed terms appear pre-ticked
 ("PLN-1 stays in Done", "fix ships in 4.4", "due &lt;date&gt;", where the due date moves 42 days
 later, e.g. "Jan 15" for "Dec 4"; you can untick any term that no longer applies), with the preview
 "Will change: PLN-4 terms → PLN-1 stays in Done · fix ships in 4.4 · due &lt;date&gt; · owner &lt;you&gt;".
-Confirm. PLN-4 shows "Known issue in 4.2 · Holding" with you as owner, and gets one comment
+Confirm. PLN-4 shows "Known issue in 4.2 and 4.3 · Holding" with you as owner, and gets one comment
 "Known issue terms changed by &lt;you&gt;: PLN-1 stays in Done · fix ships in 4.4 · due &lt;date&gt;"
 (the date in the comment is in UTC).
 

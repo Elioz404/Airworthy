@@ -63,7 +63,7 @@ press "Check now". Short version:
 | 2 | In PLN, create a bug in the full Create dialog with Component **Google sync** and Affects version **4.2** | On the new bug: "Known issue in 4.2 · Google sync duplicates events after token refresh". PLN-3 shows "Seen in 1 incoming bug" |
 | 3 | On **PLN-4**, change Fix version 4.3 → 4.4 | "Needs a decision" and "Fix moved 4.3 → 4.4 by &lt;you&gt; at HH:MM · nobody decided" |
 | 4 | Open **PLN-1**, move it out of Done, then back to Done | Before: "2 holding · 1 needs a decision". Out of Done: "3 known issues need a decision"; the bug from step 2: "Workaround not holding since HH:MM · escalate to Ana R.". Back in Done: "2 holding · 1 needs a decision" |
-| 5 | **Release 4.3**, then on PLN-4 press **"Keep, with new terms"** | PLN-2, PLN-3 and the step-2 bug: "Fixed in 4.3". PLN-4: "Needs a decision · also in 4.3", then "Holding" with you as owner |
+| 5 | **Release 4.3**, then on PLN-4 press **"Keep, with new terms"** | PLN-2, PLN-3 and the step-2 bug: "Fixed in 4.3". PLN-4: "Known issue in 4.2 and 4.3 · Needs a decision · also in 4.3", then "Known issue in 4.2 and 4.3 · Holding" with you as owner |
 
 Optional, best before step 5 (cards still on the example's original due date):
 
@@ -357,32 +357,32 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 |---|---|
 | Engine, detector, grouping, closure, incoming match, decisions, Own it, ship policy | Built, tested |
 | Card, ship modal, release list, Setup tab (UI Kit) | Built |
-| Triggers, five-minute reconcile, JQL aliases | Built; run on a live site (2026-11-15) |
-| Same-view refresh after a transition | Partial. The panel listens for `JIRA_ISSUE_CHANGED` as the Forge docs describe, but on a live site (2026-11-15) Jira did not deliver that event to this UI Kit panel. The card is always current when the issue is opened; after a change in the same view, press "Check now" |
-| Example project setup | Built. An earlier one-call version ran on a live site (2026-11-15); the four-part setup with "Continue setup" and the `PLN2`-`PLN9` fallback is tested, not yet run on a live site. Needs a Jira admin |
+| Triggers, five-minute reconcile, JQL aliases | Built; run on Production 4.0.0 (2026-12-21) |
+| Same-view refresh after a transition | Partial. The panel listens for `JIRA_ISSUE_CHANGED` as the Forge docs describe, but on live Jira Cloud sites Jira does not deliver that event to this UI Kit panel. The card is always current when the issue is opened; after a change in the same view, press "Check now" |
+| Example project setup and clean up | Built; four-part setup (~22 s) and permanent clean up ("Nothing left behind", 0 issues remaining) run on Production 4.0.0 via the distribution link (2026-12-21). Needs a Jira admin |
 | Battery replay against naive rules (`npm run eval`) | Built: naive rule chain 1/7 (2/7 states only) · Airworthy 7/7 |
-| "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
-| Rovo agent (`get_known_issues`, `before_you_touch`) | Runs on a live site with Rovo (2026-11-15): "Can I close PLN-1?" and "Which known issues are in 4.2?" answered from live data |
+| "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built; run on Production 4.0.0 (2026-12-21) |
+| Rovo agent (`get_known_issues`, `before_you_touch`) | Run on Production 4.0.0 (2026-12-21): "Can I close PLN-1?" answered from live data with exact state breakdown and owners |
 | Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Connected and written on a live site (2026-11-15): the graph took all 4 documents of the example project. How fast they appear in Search and Rovo depends on Atlassian indexing |
 | Historical changelog scan on install (last 30 days) | Future work |
 
 ## Live-site log
 
-Run by hand on a Jira Cloud development site whose UI is in Spanish ("Error" instead of "Bug",
-"Finalizada" instead of "Done"), 2026-11-15, with an earlier build: its setup ran in one call, with
-no progress lines, no "Created ..." line and no `PLN2` fallback. "Keep, with new terms" and
-"Clean up example" were not part of that run.
+Run end to end on **Production `4.0.0`** installed via the public distribution link on a Jira Cloud
+site with English UI (2026-12-21), after an earlier Spanish-UI run (2026-11-15, "Error" /
+"Finalizada") that also checked localization by status and issue-type id and Teamwork Graph
+ingestion:
 
 | Step | Result |
 |---|---|
-| 1. Set up example project | Preview "Will create: 1 project, 4 versions, 5 issues"; list shows 4.1 · 1, 4.2 · 2, 4.3 · 1 with no owner yet |
-| 2. Create a bug in Google sync, affects 4.2 | Linked to the known issue; its card shows the incoming lines ("Known issue in 4.2 · Google sync duplicates events after token refresh", "Workaround in place (PLN-1) · Fix in 4.3, due ... · Owner: Ana R.") |
-| 3. Move a fix version 4.3 → 4.4 | That card needs a decision |
-| 4. Take PLN-1 out of Done, then back | 3 cards across 2 releases and 2 owners need a decision; `knownIssueState = "needs-decision"` returns 3; the incoming bug says the workaround is not holding. Back in Done: 2 hold again, 1 still needs a decision |
-| 5. Release 4.3 | The 2 cards whose fix shipped are fixed in 4.3; the third still needs a decision |
-| Same issue view | The card panel did not update by itself after a change in the same view (Jira did not deliver `JIRA_ISSUE_CHANGED` to it); "Check now" or reopening the issue showed the new state |
-| Rovo agent | "Can I close PLN-1?" and "Which known issues are in 4.2?" answered from live data, in Rovo's own words |
-| Teamwork Graph | Connector connected; the graph took all 4 documents of the example project |
+| 1. Set up example project | Installed `4.0.0` via distribution link (~30 s). Four-part setup completed in ~22 s ("Created Planner Web (PLN). Open it: Apps > Known issues by release"); release list showed `4.1 · 1 known issue · holding`, `4.2 · 2 known issues · holding`, `4.3 · upcoming · 1 with no owner yet` and `1 moved out of 4.3 by example setup` |
+| 2. Create a bug in Google sync, affects 4.2 | `PLN-6` linked to `PLN-3`; its card showed `"Known issue in 4.2 · Google sync duplicates events after token refresh"` and `"Workaround in place (PLN-1) · Fix in 4.3, due ... · Owner: Ana R."`; `PLN-3` showed `"Seen in 1 incoming bug"` |
+| 3. Move Fix version 4.3 → 4.4 + Advance clock | `PLN-4` turned amber (`"Known issue in 4.2 · Needs a decision"`, `"Fix moved 4.3 → 4.4 by ... · nobody decided"`). `Advance clock` (+14 days twice) showed `"SIMULATED +28 days"` and `"This project (PLN) is evaluated 28 days ahead of the real clock."`; `Reset` restored the real clock |
+| 4. Take PLN-1 out of Done, then back | Before move: `"2 holding · 1 needs a decision"` with direct links `PLN-4 · Needs a decision`, `PLN-2 · Holding`, `PLN-3 · Holding`. Out of Done: `"3 known issues need a decision"`; `PLN-6` showed `"Workaround not holding since HH:MM · escalate to Ana R."`; JQL `knownIssueState = "needs-decision"` returned all 3 (`PLN-2`, `PLN-3`, `PLN-4`). Back in Done: 2 held again on their own, `PLN-4` still needed a decision |
+| 5. Release 4.3, decide, clean up | `PLN-2`, `PLN-3` (`"Fixed in 4.3 · seen in 1 incoming bug while it was live · decided by Ana R."`) and `PLN-6` closed as `"Fixed in 4.3"`. `PLN-4` showed `"Known issue in 4.2 and 4.3 · Needs a decision · also in 4.3"`. `"Keep, with new terms"` showed the 3 pre-ticked terms and `"Will change: PLN-4 terms → ..."`, updated `PLN-4` to `"Known issue in 4.2 and 4.3 · Holding"` with the acting user as owner, and posted the decision comment on `PLN-4`. `"Clean up example"` → `"Delete permanently"` showed `"Nothing left behind"` and `labels = airworthy-example` returned 0 issues |
+| Same issue view | Jira did not deliver `JIRA_ISSUE_CHANGED` to the UI Kit `jira:issueContext` panel; pressing `"Check now"` or reopening the issue immediately showed the fresh state |
+| Rovo agent | `"Can I close PLN-1?"` answered from live data on Production `4.0.0`: `"Holding up 3 known issues in 4.1 and 4.2 (2 holding · 1 needs a decision); owners Ana R. and Luis P.; moving it out of Done asks them to decide."` listing `PLN-4`, `PLN-2` and `PLN-3` |
+| Teamwork Graph | Connector connected (2026-11-15); the graph took all 4 documents of the example project |
 
 What the live run changed in the code: one React copy only, the native "Allow access" prompt is no
 longer hidden, project creation uses the granular `write:project:jira` + `read:project:jira`
