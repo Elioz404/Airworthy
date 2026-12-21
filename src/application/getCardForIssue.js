@@ -52,7 +52,8 @@ export async function viewSupport(ports, key, real) {
   if (cards.length === 0) return null;
   const time = await timeFor(ports, cards.map((c) => c.projectId), real);
   const { world, evaluated } = await evaluateCards(userReader, cards, time, [key]);
-  return supportView({ key, evaluated, world, now: time.real });
+  const visible = evaluated.filter((e) => world.issues[e.card.defect]);
+  return supportView({ key, evaluated: visible, world, now: time.real });
 }
 
 export function makeGetCardForIssue(ports) {

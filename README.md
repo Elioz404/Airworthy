@@ -2,13 +2,8 @@
 
 **Ship with known issues. Never with unmanaged ones.**
 
-A Forge app for Jira (Codegeist 2026, Apps for Software Teams). Confidence isn't zero known
+A Forge app for Jira Cloud (Codegeist 2026, Apps for Software Teams). Confidence isn't zero known
 issues. It's zero unmanaged ones.
-
-> An earlier build was run on a live Jira Cloud site (Spanish UI) on 2026-11-15: setup, judge steps
-> 1 to 4 and the 4.3 release of step 5, the Rovo agent and the Teamwork Graph connector. The setup
-> in four parts, "Keep, with new terms" and "Clean up example" are covered by tests and not yet
-> recorded on a live site. See the [Live-site log](#live-site-log).
 
 ## The problem
 
@@ -33,14 +28,15 @@ Jira itself and shows one card in three places:
 | Where | What it says (exact strings) |
 |---|---|
 | **On the defect** | "Known issue in 4.2 · Holding", "Owner: Ana R.", "Rests on: PLN-1 stays in Done · fix ships in 4.3 · due Dec 4", "Seen in 1 incoming bug", "as of 14:00" |
-| **On the work it rests on** | "Holding up 3 known issues in 4.1 and 4.2", "Moving this out of Done asks them to decide." |
+| **On the work it rests on** | "Holding up 3 known issues in 4.1 and 4.2", links to each visible known issue ("PLN-4 · Needs a decision"), owners, "Moving this out of Done asks them to decide." |
 | **On every incoming matching bug** | "Known issue in 4.2 · Google sync duplicates events after token refresh", "Workaround in place (PLN-1) · Fix in 4.3, due Dec 4 · Owner: Ana R." |
 | **Project page "Known issues by release"** | "4.1 · 1 known issue · holding", "4.3 · upcoming · 1 with no owner yet", "as of HH:MM · computed when you open it" |
 
 When a term gives way, the card turns amber, reads "Needs a decision" and gives one line per
-reason, for example "Fix moved 4.3 → 4.4 by Sam at 14:02 · nobody decided". The owner picks
-"Bring the fix forward", "Keep, with new terms" or "Withdraw it"; each shows exactly what it
-will change ("Will change: PLN-4 Fix version 4.4 → 4.3") before it writes anything.
+reason, for example "Fix moved 4.3 → 4.4 by Sam at 14:02 · nobody decided". Anyone with Edit
+issues permission on the defect can choose "Bring the fix forward", "Keep, with new terms" (keeping
+or unticking proposed terms and taking ownership) or "Withdraw it"; each shows the exact preview
+("Will change: PLN-4 Fix version 4.4 → 4.3") before anything is written.
 
 Airworthy watches the agreement, not whether the workaround works. It never blocks a
 transition and never calls a release "fine".
@@ -205,9 +201,9 @@ src/composition.js  The only place adapters are wired to use cases
 
 ## How it's tested
 
-`npm test` (`node --test`) on Node 24: **356 tests, 0 failing**. That is 351 test cases in 26
-test files, plus the 5 test-support modules under `test/support/`, which `node --test` also
-loads and counts as one passing test each. Counted on 2026-11-15:
+`npm test` (`node --test`) on Node 24: **358 tests, 0 failing** (353 test cases across 26 test
+files, plus the 5 test-support modules under `test/support/`, which `node --test` also loads and
+counts as one passing entry each):
 
 | Suite | Count | What it covers |
 |---|---|---|
@@ -216,13 +212,13 @@ loads and counts as one passing test each. Counted on 2026-11-15:
 | Property tests (fast-check) | 14 | Determinism, purity, state precedence, reason order, hashing; 500 runs each, 2000 for the oracle |
 | Engine hardening | 15 | Golden hashes, canonical JSON, malformed instants, host time zone independence, unknown supports read as unreadable |
 | Domain rules | 7 | Proposed due date, "Keep" prefill, policy, match ordering, grouping, at most two Jira writes per decision, text rules |
-| Application use cases (fakes, 13 files) | 151 | Card views, decisions, Own it, ship + per-project policy, incoming match (on create and on a later edit) and restricted defects, silent moves and grouping, release closure, reconcile, example setup in phases and clean up, "Advance clock", Rovo actions, Teamwork Graph sync, payload validation, permission denial, failed writes, call budget, bounded work on large projects |
+| Application use cases (fakes, 13 files) | 153 | Card views, decisions, Own it, ship + per-project policy, incoming match (on create and on a later edit), hidden-defect filtering across all views, silent moves and grouping, release closure, reconcile, example setup in phases and clean up, "Advance clock", Rovo actions, Teamwork Graph sync, payload validation, permission denial, failed writes, call budget, bounded work on large projects |
 | Adapters (captured REST payloads, 4 files) | 41 | Bulkfetch chunking, changelog paging, 403 → unreadable, retries with Retry-After, path-safe routes, identity per write, storage keys |
 | Frontend refresh schedule | 9 | Debounce, minimum interval and echo window of the same-view refresh |
 | Fixture structure | 56 | Every scenario and battery file is well formed |
 | Battery eval (`test/eval.test.mjs`) | 6 | Both scores of `npm run eval`, the label of each miss, and the two variants below |
 | Impact script (`test/impact.test.mjs`) | 4 | Version order (`3.0.0-beta-2` before `3.0.0`), placeholder buckets, the bot check |
-| **Total** | **351** | |
+| **Total** | **353** | |
 
 Fixtures under `test/fixtures/` are frozen with SHA-256 before the engine is written and are
 never edited to fit the code (`npm run verify:frozen`, 57 files). "SPEC" in the fixture notes refers to
@@ -263,9 +259,8 @@ States only (card states and JQL count): naive rule chain 2/7 · Airworthy 7/7
   scheduled reconcile after every step. In production it runs every five minutes, so
   B-6 (a property edited by REST) is repaired within that interval, not at once: with
   `--reconcile clock` Airworthy misses B-6 at step 2 and scores 6/7.
-- A stronger baseline is the next test: two people outside the project try to rebuild the five
-  judge steps with Jira Automation rules, Rovo and a general-purpose AI assistant. Until that has run, nothing here
-  generalises beyond the declared chain.
+- Scope of the result: the score measures this pre-registered five-rule chain only and makes no
+  claim about stronger custom rule sets.
 
 ```
 npm run check   # verify:frozen + lint:vocab + check:layers + npm test (also runs in CI)
@@ -304,21 +299,26 @@ external egress. The app talks to Jira only.
   above), so nothing is written until a project admin turns it on, an issue under a security
   level or with a ship-policy label is never written, and a document carries keys, versions,
   dates and states only. Graph writes run as the app and are logged by code only.
-- **No metadata leaks through matches.** An incoming bug is matched asApp, but its card is
-  rendered only when the viewer can read the defect it points to; otherwise the viewer sees
-  nothing about it.
+- **No metadata leaks across views.** An incoming bug is matched asApp, and support and release
+  views read stored card lists, but every viewer path filters cards through an `asUser` read: a
+  known issue whose defect the viewer cannot read is omitted from incoming bug cards, support
+  cards, release rows and Rovo answers.
 - **Validated input.** Every resolver has a schema; identity comes from the Forge context,
   never the payload. REST paths are built with `route` and refuse path manipulation; storage
   keys must match an allow-list pattern.
-- **Unreadable is never Holding.** An issue the viewer cannot read makes the card "Can't check &lt;key&gt;",
-  never "Holding", and leaks no key or summary.
+- **Unreadable is never Holding.** When a card rests on an issue or version the viewer cannot
+  read, the card shows "Can't check &lt;key&gt;", never "Holding", and exposes no summary, status
+  or fields of that item.
 - **No leaks.** Errors return a code only; stack traces stay in the logs. Other 4xx are never retried;
-  429 and 503 are retried up to twice, honouring Retry-After within the time budget. A failed write leaves the card unchanged.
+  429 and 503 are retried up to twice, honouring Retry-After within the time budget. A failed Jira
+  write leaves the card unchanged (`PENDING_WRITE`).
 - **Known `npm audit` advisories.** `npm audit --omit=dev` reports advisories in transitive
-  packages of the Forge SDK (`glob` and `minimatch` under `@forge/manifest`, `prosemirror-view`
-  under the `@atlaskit` ADF packages). The app does not use the affected paths (manifest file globbing, editor paste handling), and the only offered fix
-  (`npm audit fix --force`) downgrades `@forge/bridge` to an older major, so the SDK packages
-  are kept at their latest versions and updated as Atlassian publishes fixes.
+  packages of the Forge SDK (`cheerio`/`parse5`/`css-what`, `glob` and `minimatch` under
+  `@forge/manifest`, and `prosemirror-view` under the `@atlaskit` ADF packages pulled by
+  `@forge/react`). The app does not exercise those code paths (local manifest HTML/glob parsing or
+  rich-text editor paste handling), and `npm audit fix --force` downgrades `@forge/react` across
+  major versions, so the lockfile keeps a single deduplicated React 18 tree on the current Forge
+  SDK packages.
 
 ## Install (judges)
 
@@ -332,9 +332,9 @@ external egress. The app talks to Jira only.
 3. Follow [JUDGES.md](JUDGES.md).
 
 Version numbers: Forge numbers each deployment of the app itself (the console and the "Manage
-apps" page show that number, for example 3.0.0). The `0.1.0` in `package.json` is only the npm
-package's field and is not used. The 4.1 to 4.4 versions are releases of the fictional Planner
-Web project that setup creates.
+apps" page show that number, currently `4.0.0` in production, eligible for the *Runs on Atlassian*
+program). The `0.1.0` in `package.json` is only the npm package's field and is not used. The 4.1 to
+4.4 versions are releases of the fictional Planner Web project that setup creates.
 
 ## Local development
 
@@ -364,7 +364,7 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built, tested; to be run on the live site |
 | Rovo agent (`get_known_issues`, `before_you_touch`) | Runs on a live site with Rovo (2026-11-15): "Can I close PLN-1?" and "Which known issues are in 4.2?" answered from live data |
 | Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Connected and written on a live site (2026-11-15): the graph took all 4 documents of the example project. How fast they appear in Search and Rovo depends on Atlassian indexing |
-| Scan the last 30 days of changelog | Planned (layer 3) |
+| Historical changelog scan on install (last 30 days) | Future work |
 
 ## Live-site log
 

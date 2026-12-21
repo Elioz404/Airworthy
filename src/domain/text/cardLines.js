@@ -79,6 +79,7 @@ export function supportHeaderText(vm) {
   if (counts[COUNT_KEYS[STATES.NEEDS_DECISION]] === count) return `${knownIssues(count)} ${plural(count, "needs", "need")} a decision`;
   return breakdownFragments(counts, COUNT_ORDER).join(" · ");
 }
+export const supportItemText = (item, tz) => `${item.defect} · ${stateLabel(item.state, item, tz)}`;
 export const ownersParts = (owners) => ["Owners: ", ...joinParts(owners.map((o) => [personPart(o.accountId, o.label)]), ", ")];
 export const SUPPORT_FOOTER = "Moving this out of Done asks them to decide.";
 

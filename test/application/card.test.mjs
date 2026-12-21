@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, card, ctxFor, names, NOW } from "../support/world.mjs";
-import { headerText, ownerParts, restsOnText, supportHeaderText, ownersParts, reasonParts } from "../../src/domain/text/cardLines.js";
+import { headerText, ownerParts, restsOnText, supportHeaderText, supportItemText, ownersParts, reasonParts } from "../../src/domain/text/cardLines.js";
 import { partsToText } from "../../src/domain/text/format.js";
 
 const PLANNER_CARDS = () => [
@@ -69,6 +69,20 @@ test("holding-up count on the support issue, then a decision for all three", asy
   jira.state.issues["PLN-215"].fixVersions = ["4.4"];
   vm = await uc.getHoldingUp({}, ctxFor("PLN-7"));
   assert.equal(supportHeaderText(vm), "2 holding · 1 needs a decision");
+  assert.deepEqual(
+    vm.items.map((item) => supportItemText(item, "UTC")),
+    ["PLN-215 · Needs a decision", "PLN-118 · Holding", "PLN-212 · Holding"],
+  );
+});
+
+test("support card omits defects the viewer cannot read from counts, owners and links", async () => {
+  const { uc } = await setup({ cards: PLANNER_CARDS(), hidden: ["PLN-118"] });
+  const vm = await uc.getHoldingUp({}, ctxFor("PLN-7"));
+  assert.equal(vm.count, 2);
+  assert.equal(supportHeaderText(vm), "Holding up 2 known issues in 4.2");
+  assert.deepEqual(vm.items.map((i) => i.defect), ["PLN-212", "PLN-215"]);
+  assert.ok(!JSON.stringify(vm).includes("PLN-118"));
+  assert.ok(!JSON.stringify(vm).includes("acc-luis"));
 });
 
 test("closed cards do not count as holding up", async () => {

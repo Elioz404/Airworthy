@@ -2,7 +2,7 @@
 // Amber = needs a decision, grey = closed, dashed = no owner yet, red only for errors. While the
 // project's clock is moved forward ("Advance clock") every card opens with the SIMULATED badge.
 import React from "react";
-import { Box, Inline, Lozenge, Stack, Text, xcss } from "@forge/react";
+import { Box, Inline, Link, Lozenge, Stack, Text, xcss } from "@forge/react";
 import { STATES } from "../../domain/constants.js";
 import {
   asOfText,
@@ -17,6 +17,7 @@ import {
   seenInText,
   SUPPORT_FOOTER,
   supportHeaderText,
+  supportItemText,
 } from "../../domain/text/cardLines.js";
 import { RECOMPUTED_TEXT, simulatedBadgeText } from "../../domain/text/actionLines.js";
 import { Parts } from "./Parts.jsx";
@@ -86,9 +87,18 @@ export const DefectCard = ({ vm, tz, footer, ownAction, onDecided }) => {
   );
 };
 
-export const SupportCard = ({ vm, footer }) => (
+export const SupportCard = ({ vm, tz, footer }) => (
   <CardFrame state={STATES.HOLDING} simulatedDays={vm.simulatedDays}>
     <Text weight="bold">{supportHeaderText(vm)}</Text>
+    {vm.items?.length > 0 && (
+      <Inline space="space.150" shouldWrap>
+        {vm.items.map((item) => (
+          <Link key={item.defect} href={`/browse/${item.defect}`}>
+            {supportItemText(item, tz)}
+          </Link>
+        ))}
+      </Inline>
+    )}
     {vm.owners.length > 0 && <Parts parts={ownersParts(vm.owners)} />}
     <Text>{SUPPORT_FOOTER}</Text>
     {footer}

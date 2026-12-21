@@ -24,6 +24,17 @@ test("release list rows in project version order", async () => {
   assert.equal(releaseFooterText(out.evaluatedAt, "UTC"), "as of 14:00 · computed when you open it");
 });
 
+test("release list omits defects the viewer cannot read", async () => {
+  const { uc } = await setup({ cards: EXAMPLE_CARDS(), hidden: ["PLN-118", "PLN-212"] });
+  const out = await uc.listByRelease({}, projectCtx());
+  assert.deepEqual(out.rows.map(releaseRowText), [
+    "4.2 · 1 known issue · holding",
+    "4.3 · upcoming · 1 with no owner yet",
+  ]);
+  assert.equal(out.shown, 2);
+  assert.equal(out.total, 2);
+});
+
 test("release of 4.3: partial closure, 'also in 4.3' on the open card, list follows", async () => {
   const { uc, jira, repo } = await setup({ cards: EXAMPLE_CARDS() });
   jira.state.versions["4.3"].released = true;

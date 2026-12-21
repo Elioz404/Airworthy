@@ -19,17 +19,18 @@ export function makeListByRelease(ports) {
     const [versions, moveLog, evaluatedSet] = await Promise.all([
       ports.userReader.listProjectVersions(ctx.projectId),
       readMoveLog(ports.repo, ctx.projectId),
-      cards.length ? evaluateCards(ports.userReader, cards, time) : { evaluated: [] },
+      cards.length ? evaluateCards(ports.userReader, cards, time) : { world: { issues: {} }, evaluated: [] },
     ]);
-    const noOwner = new Set(evaluatedSet.evaluated.filter((e) => e.card.owner === null).map((e) => e.card.defect));
+    const visible = evaluatedSet.evaluated.filter((e) => evaluatedSet.world.issues[e.card.defect]);
+    const noOwner = new Set(visible.filter((e) => e.card.owner === null).map((e) => e.card.defect));
     return {
-      rows: releaseRows(evaluatedSet.evaluated, versions),
+      rows: releaseRows(visible, versions),
       moves: moveLog
         .slice(-MOVES_SHOWN)
         .reverse()
         .map((e) => ({ ...e, noOwnerCount: e.keys.filter((k) => noOwner.has(k)).length })),
-      shown: cards.length,
-      total: all.length,
+      shown: visible.length,
+      total: all.length - (evaluatedSet.evaluated.length - visible.length),
       evaluatedAt: time.real,
       simulatedDays,
     };

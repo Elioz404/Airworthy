@@ -52,6 +52,12 @@ export function countOpen(results) {
   return counts;
 }
 
+const SUPPORT_ATTENTION = [STATES.NEEDS_DECISION, STATES.NO_OWNER, STATES.CHECKING, STATES.HOLDING];
+const attentionRank = (state) => {
+  const i = SUPPORT_ATTENTION.indexOf(state);
+  return i >= 0 ? i : SUPPORT_ATTENTION.length;
+};
+
 /** Support variant: open cards with a `done` support on `key`. */
 export function supportView({ key, evaluated, world, now }) {
   const holding = evaluated.filter(
@@ -67,6 +73,15 @@ export function supportView({ key, evaluated, world, now }) {
     owners.push({ accountId: card.owner, label: card.ownerLabel ?? null });
   }
   owners.sort((a, b) => String(a.label ?? a.accountId).localeCompare(String(b.label ?? b.accountId)));
+  const items = [...holding]
+    .sort((a, b) => attentionRank(a.result.state) - attentionRank(b.result.state) || natural.compare(a.card.defect, b.card.defect))
+    .map(({ card, result }) => ({
+      defect: card.defect,
+      state: result.state,
+      fixedIn: result.fixedIn ?? null,
+      reasons: result.reasons,
+      evaluatedAt: result.evaluatedAt,
+    }));
   return {
     kind: VIEW_KINDS.SUPPORT,
     key,
@@ -75,6 +90,7 @@ export function supportView({ key, evaluated, world, now }) {
     counts: countOpen(holding.map((e) => e.result)),
     releases: orderedReleases(holding.map((e) => e.card)),
     owners,
+    items,
     evaluatedAt: now,
     simulatedDays: Math.max(0, ...holding.map((e) => days(e.simulatedDays))),
   };

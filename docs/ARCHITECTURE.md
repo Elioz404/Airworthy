@@ -45,7 +45,7 @@ Dependency rule (enforced by `scripts/check-layers.mjs`, run from `npm run check
 | `src/application/` | `src/domain/`, `src/ports/` (types) | `@forge/*`, `src/adapters/`, `src/handlers/`, `src/frontend/` |
 | `src/adapters/` | `@forge/api`, `@forge/kvs`, `src/domain/` (types, mappers' constants), `src/ports/` | `src/application/`, `src/handlers/`, `src/frontend/` |
 | `src/handlers/` | `@forge/resolver`, `src/composition.js`, `src/application/`, `src/handlers/validation/` | `src/adapters/` directly (only through composition) |
-| `src/frontend/` | `@forge/react`, `@forge/bridge`, `src/domain/constants.js` | everything else in `src/` |
+| `src/frontend/` | `react`, `@forge/react`, `@forge/bridge`, `src/domain/constants.js`, `src/domain/text/` | everything else in `src/` |
 
 `src/composition.js` is the single place that builds the adapters and hands them to the use
 cases. Tests build the same use cases with in-memory fakes from `test/support/fakes/`.
@@ -354,8 +354,8 @@ issueKey?, projectId?, timezone}` comes from the Forge context, never from the p
 | Use case | Flow |
 |---|---|
 | `getCardForIssue` | Repository: is the issue a defect, a support (`rests-on`), or an incoming bug (`match`)? Defect: read world asUser, `evaluate`, view model; if the hash differs from the stored property and the snapshot had no unreadable keys, rewrite the cache and flag "Recomputed: the stored state didn't match". None of the three: `{kind:"none"}` empty state. |
-| `getHoldingUp` | Support variant: evaluate every open card in `rests-on:<K>` against one shared world. |
-| `listByRelease` | One project query, one batched world, `evaluate` per card, rows `{version, released, open, needsDecision, noOwner, fixed}`; the UI writes the line. |
+| `getHoldingUp` | Support variant: evaluate every open card in `rests-on:<K>` against one shared asUser world, omitting cards whose defect the viewer cannot read, and return counts, owners and defect links. |
+| `listByRelease` | One project query, one batched asUser world, `evaluate` per readable card, rows `{version, released, open, counts, closed}`; the UI renders each row. |
 | `proposeTerms` | Read defect context asUser + versions, `isBlockedByPolicy`, `domain.proposeTerms`. |
 | `shipAsKnownIssue` | Validate terms, policy check server side, `Permissions.can(EDIT_ISSUES)`, save card + indexes, write cache. |
 | `ownIt` | NO_OWNER only. Owner := `ctx.accountId`, `restsOn` := ticked proposed terms. |
@@ -454,7 +454,7 @@ bounded batches and leaves the rest to `reconcile`.
 | `write:jira-work` | `getCardForIssue` and triggers (cache), `onIssueCreated` (link, `knownIssueRef`), `decide` (comment, fix version), `setUpExampleProject` / `cleanUpExample` (create and delete example issues) | entity properties, issue links, comments, fix version edits |
 | `storage:app` | every use case that touches cards, policy, intents, markers | Forge KVS |
 | `manage:jira-project` | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project's versions and components |
-| `write:project:jira`, `read:project:jira` (granular) | `setUpExampleProject`, `cleanUpExample` only | create and delete the example project. Checked on a live site: project creation needs both (or the broader `manage:jira-configuration`) plus the Jira admin global permission |
+| `write:project:jira`, `read:project:jira`, `delete:project:jira` (granular) | `setUpExampleProject`, `cleanUpExample` only | create the example project (first two) and delete it permanently with its issues (third). Checked on a live site: project creation needs `write:project:jira` + `read:project:jira` (or the broader `manage:jira-configuration`) plus the Jira admin global permission |
 | `read:object:jira`, `write:object:jira`, `delete:object:jira` | `publishCards`, `removeCards` (layer 2) | Teamwork Graph connector: write and delete card documents; all three are listed by the module doc. Adding them made the deploy a major version that an admin must agree to |
 
 Not requested: `read:jira-user` (owners render through UI Kit `User`), `manage:jira-configuration`,
@@ -474,10 +474,10 @@ Write rules on top of scopes:
 
 | Command | Covers |
 |---|---|
-| `npm test` | domain unit, scenario, held-out and property tests; validators; mappers with captured REST payloads; `format.js`; application use cases with fakes, including one support in a project the viewer cannot read (must be CHECKING, no key leaked) and a call-budget assertion (at most 3 Jira calls for one card) |
+| `npm test` | domain unit, scenario, held-out and property tests; validators; mappers with captured REST payloads; `format.js`; application use cases with fakes, including hidden supports (`CHECKING`, no summary or status leaked) and hidden defects (omitted across views), plus call-budget assertions |
 | `npm run eval` | `scripts/eval.mjs`: replays `test/fixtures/battery/B1-B7` through the application use cases wired to fakes (entered through the real trigger handlers and event mappers) and through the naive rule chain, prints "Naive rule chain: N/7 · Airworthy: M/7" and the states-only line; `--state-only`, `--reconcile clock`, `--fixed-out-of-scope` |
 | `npm run check` | `verify:frozen`, `lint:vocab`, `check:layers`, `npm test` (which runs the eval through `test/eval.test.mjs`) |
-| CI | the above plus `forge lint` and `npm audit --omit=dev --audit-level=high`; `permissions: contents: read`, actions pinned by commit SHA, `npm ci` only |
+| CI (`.github/workflows/ci.yml`) | Ubuntu 24.04, Node 24, `permissions: contents: read`, `npm ci` and `npm run check` |
 
 `test/fixtures/**` stays frozen; the engine tests import `src/domain/evaluate.js`.
 

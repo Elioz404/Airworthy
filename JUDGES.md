@@ -123,8 +123,9 @@ Open **PLN-1**. After step 3 its card reads:
 > "Owners: Ana R., Luis P."
 > "Moving this out of Done asks them to decide."
 
-(PLN-2 and PLN-3 hold; PLN-4 needs a decision since step 3. Without step 3 it would read
-"Holding up 3 known issues in 4.1 and 4.2".)
+with links to each visible known issue resting on it (`PLN-4 · Needs a decision`, `PLN-2 · Holding`,
+`PLN-3 · Holding`). (PLN-2 and PLN-3 hold; PLN-4 needs a decision since step 3. Without step 3 the
+header would read "Holding up 3 known issues in 4.1 and 4.2".)
 
 If your site has Rovo, ask the **Airworthy** agent "Can I close PLN-1?" now. Rovo puts the action's
 answer in its own words, so expect an answer like: "Holding up 3 known issues in 4.1 and 4.2
@@ -159,9 +160,9 @@ If the card has not changed, wait a few seconds and press **"Check now"**.
 In the project's **Releases**, release **4.3**. PLN-2, PLN-3 and the bug from step 2 show
 "Fixed in 4.3". PLN-4 (still open) shows "Known issue in 4.2 · Needs a decision · also in 4.3".
 
-On PLN-4 press **"Keep, with new terms"**. The terms are prefilled as
-"PLN-1 stays in Done · fix ships in 4.4 · due &lt;date&gt;" (the due date moves 42 days later,
-e.g. "Jan 15" for "Dec 4"), with the preview
+On PLN-4 press **"Keep, with new terms"**. The proposed terms appear pre-ticked
+("PLN-1 stays in Done", "fix ships in 4.4", "due &lt;date&gt;", where the due date moves 42 days
+later, e.g. "Jan 15" for "Dec 4"; you can untick any term that no longer applies), with the preview
 "Will change: PLN-4 terms → PLN-1 stays in Done · fix ships in 4.4 · due &lt;date&gt; · owner &lt;you&gt;".
 Confirm. PLN-4 shows "Known issue in 4.2 · Holding" with you as owner, and gets one comment
 "Known issue terms changed by &lt;you&gt;: PLN-1 stays in Done · fix ships in 4.4 · due &lt;date&gt;"
@@ -237,7 +238,7 @@ settings → move to trash, then delete it permanently from the trash).
 | `write:jira-work` | JQL cache properties; the "relates to" link on a matching bug; "Bring the fix forward" (fix version edit); "Keep, with new terms" and "Withdraw it" (one comment each); "Set up example project" / "Clean up example" (example issues) |
 | `storage:app` | Forge KVS: cards, decisions, matches, fix version moves, policy, simulated clock days, the list of example items |
 | `manage:jira-project` | "Set up example project" and "Clean up example" only: the example project's versions and components |
-| `write:project:jira`, `read:project:jira` | "Set up example project" and "Clean up example" only: create and delete the example project (Jira also requires a Jira admin) |
+| `write:project:jira`, `read:project:jira`, `delete:project:jira` | "Set up example project" and "Clean up example" only: create the example project (Jira requires the first two together) and delete it permanently with everything in it (the third). Granular scopes chosen instead of `manage:jira-configuration`; Jira also requires a Jira admin |
 | `read:object:jira`, `write:object:jira`, `delete:object:jira` | Teamwork Graph connector only (layer 2, off the judge path): write and delete one document per known issue. Nothing is written unless an organization admin connects it and a project admin turns it on for the project |
 
 No `manage:jira-configuration`, no user-read scope, no external egress.
