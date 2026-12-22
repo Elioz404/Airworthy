@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#669DF1"/><path d="m8 12 3 3 5-6" fill="none" stroke="#1F1F21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+<title>Airworthy</title>
+<rect width="128" height="128" rx="29" fill="#EBE9E3"/>
+<path d="M14 101 54 26Q56 22 61 22H77L36 101Z" fill="#242927"/>
+<path d="M81 33 114 101H92L70 54Z" fill="#656861"/>
+<path d="M45 101 56 80 99 65 72 90Z" fill="#242927"/>
+</svg>

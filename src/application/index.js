@@ -6,7 +6,7 @@ import { makeListByRelease } from "./listByRelease.js";
 import { makeProposeTerms } from "./proposeTerms.js";
 import { makeShipAsKnownIssue } from "./shipAsKnownIssue.js";
 import { makeDecide, makeOwnIt } from "./decide.js";
-import { makeOnIssueCreated } from "./onIssueCreated.js";
+import { makeConfirmIncoming, makeOnIssueCreated } from "./onIssueCreated.js";
 import { makeOnIssueUpdated } from "./onIssueUpdated.js";
 import { makeOnVersionReleased } from "./onVersionReleased.js";
 import { makeReconcile } from "./reconcile.js";
@@ -19,6 +19,7 @@ import { makeOnGraphConnectionChange } from "./graphSync.js";
 
 export function makeUseCases(ports) {
   return {
+    confirmIncoming: makeConfirmIncoming(ports),
     getCardForIssue: makeGetCardForIssue(ports),
     getHoldingUp: makeGetHoldingUp(ports),
     listByRelease: makeListByRelease(ports),

@@ -14,6 +14,7 @@ const PROJECT = "project";
 
 // name -> {schema, needs, useCase}
 export const DEFINITIONS = Object.freeze({
+  confirmIncoming: { schema: "incoming", needs: ISSUE, useCase: "confirmIncoming" },
   getCard: { schema: "empty", needs: ISSUE, useCase: "getCardForIssue" },
   getHoldingUp: { schema: "empty", needs: ISSUE, useCase: "getHoldingUp" },
   getProposedTerms: { schema: "empty", needs: ISSUE, useCase: "proposeTerms" },

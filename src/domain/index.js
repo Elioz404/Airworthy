@@ -4,7 +4,7 @@ export { parseInstant, compareInstants } from "./instant.js";
 export { sha256Hex, hashOf } from "./hash.js";
 export { proposeTerms, prefillKeepTerms, earliestUnreleased } from "./terms.js";
 export { isBlockedByPolicy } from "./policy.js";
-export { incomingCandidates, matchIncoming } from "./incomingMatch.js";
+export { incomingCandidates, incomingOptions, matchIncoming } from "./incomingMatch.js";
 export { detectSilentMove, autoCardId, releasedRecently } from "./silentMove.js";
 export { groupMove } from "./moveLog.js";
 export { planDecision, decisionOptions, canDecide, latestFixMoved, EFFECTS, COMMENT_KINDS, DISABLED } from "./decisions.js";

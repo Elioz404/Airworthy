@@ -1,6 +1,7 @@
 // The card on any issue: the defect itself, an incoming bug matched to a card,
 // or an issue that cards rest on. Computed on read with a fresh asUser world, at the
 // instant of each card's project (a simulated clock applies to its own project only).
+import { reviewIncoming } from "./onIssueCreated.js";
 import { PROPERTY_KEYS, SUPPORT_KINDS } from "../domain/index.js";
 import { evaluateCards, syncKnownIssue } from "./evaluation.js";
 import { timeFor, timeForCards } from "./projectTime.js";
@@ -65,6 +66,9 @@ export function makeGetCardForIssue(ports) {
     const match = await ports.repo.getMatch(key);
     const incoming = match ? await viewIncoming(ports, match, now) : null;
     if (incoming) return incoming;
-    return (await viewSupport(ports, key, now)) ?? { kind: VIEW_KINDS.NONE, evaluatedAt: now };
+    const support = await viewSupport(ports, key, now);
+    if (support) return support;
+    const review = match ? null : await reviewIncoming(ports, key, now);
+    return review ?? { kind: VIEW_KINDS.NONE, evaluatedAt: now };
   };
 }

@@ -12,6 +12,7 @@ modules:
         function: resolver
       title: Known issue
       label: Known issue
+      icon: resource:graph-icons;icon-light.svg
 
   # Opens in a modal from the issue "..." menu.
   jira:issueAction:
@@ -31,6 +32,7 @@ modules:
       resolver:
         function: resolver
       title: Known issues by release
+      icon: resource:graph-icons;icon-light.svg
 
   # JQL aliases over the cached issue properties. One module per property key.
   jira:entityProperty:
@@ -83,8 +85,9 @@ modules:
   # (asUser). Only used on sites where Rovo is on; nothing else depends on it.
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/
   rovo:agent:
-    - key: airworthy-agent
+    - key: airworthy-release-advisor
       name: Airworthy
+      icon: resource:graph-icons;agent.png
       description: Answers which known issues an issue, release or component is part of, who owns them, and what changing an issue would put in front of its owners. Read only.
       prompt: resource:agent-prompt;prompt.txt
       conversationStarters:
@@ -145,10 +148,8 @@ modules:
     - key: known-issues-connector
       name: Airworthy known issues
       icons:
-        # Not documented: the module doc shows https URLs only. This resource path passes forge lint,
-        # and the connector installed and connected with it on a live site (2026-11-15).
-        light: resource:graph-icons;icon-light.svg
-        dark: resource:graph-icons;icon-dark.svg
+        light: https://icon.cdn.prod.atlassian-dev.net/181ef1e9-eb91-4c4c-8b78-0dbf19b05f4f/a570b503-65fa-48ad-ab29-d8ad17577f33/82df188d-1f69-4bde-89f2-d13ff66d5f16/graph-icons/icon-light.svg
+        dark: https://icon.cdn.prod.atlassian-dev.net/181ef1e9-eb91-4c4c-8b78-0dbf19b05f4f/a570b503-65fa-48ad-ab29-d8ad17577f33/82df188d-1f69-4bde-89f2-d13ff66d5f16/graph-icons/icon-dark.svg
       objectTypes:
         - atlassian:document
       capabilities:

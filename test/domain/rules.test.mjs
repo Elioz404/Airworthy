@@ -44,10 +44,11 @@ test("policy is case-insensitive over labels and components", () => {
   assert.equal(isBlockedByPolicy({ labels: ["ui"], components: [] }, policy).blocked, false);
 });
 
-test("incoming match never matches the bug to its own card and orders by number, not text", () => {
+test("incoming match never matches the bug to its own card and refuses ambiguous matches", () => {
   const c = (defect) => ({ card: { id: defect, defect, releases: ["4.2"] }, defectComponents: ["G"] });
   const bug = { key: "PLN-1000", links: [], components: ["G"], affectsVersions: ["4.2"] };
-  assert.equal(matchIncoming(bug, [c("PLN-212"), c("PLN-1000"), c("PLN-99")]).cardId, "PLN-99");
+  assert.equal(matchIncoming(bug, [c("PLN-212"), c("PLN-1000"), c("PLN-99")]), null);
+  assert.equal(matchIncoming(bug, [c("PLN-1000"), c("PLN-99")]).cardId, "PLN-99");
 });
 
 test("grouping never mutates the log and keeps keys unique", () => {

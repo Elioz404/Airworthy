@@ -54,6 +54,11 @@ function names(value, field) {
 }
 
 export const SCHEMAS = Object.freeze({
+  incoming(payload) {
+    const { defect } = onlyFields(payload, ["defect"]);
+    if (!isIssueKey(defect)) fail("defect");
+    return { defect };
+  },
   empty: (p) => (onlyFields(p, []), {}),
   ship(p) {
     const v = onlyFields(p, ["restsOn", "releases", "customerNote"]);

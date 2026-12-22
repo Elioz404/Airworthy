@@ -59,7 +59,7 @@
  * @property {(key:string, propertyKey:string, value:object) => Promise<void>} setIssueProperty  asApp
  * @property {(key:string, change:{remove:string[], add:string[]}) => Promise<void>} setFixVersions  asUser
  * @property {(key:string, parts:(string|{user:string})[]) => Promise<void>} addComment  asUser
- * @property {(fromKey:string, toKey:string) => Promise<void>} addLink  asApp, "Relates"
+ * @property {(fromKey:string, toKey:string, options?:{asUser:boolean}) => Promise<void>} addLink  asUser for confirmations, "Relates"
  */
 
 /**

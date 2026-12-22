@@ -17,8 +17,10 @@ In the app's Forge storage, inside your Atlassian site:
 | Project settings (labels and components that can't ship as a known issue, the demo clock, whether the project is written to the Teamwork Graph) | To apply your project's choices |
 
 On your Jira issues the app writes entity properties (`knownIssue`, `holdingUp`,
-`knownIssueRef`) holding card state, so you can search with JQL. It adds a "relates to" link
-and, when someone decides, a comment. These live in Jira like any other issue data.
+`knownIssueRef`) holding card state, so you can search with JQL. It adds a "relates to" link for a unique
+match when needed. For ambiguous reports, the viewer sees only candidates they can read.
+Confirming a choice creates any needed link with that person's Jira permissions. Canceling
+creates no link. Some release decisions also add a comment. These live in Jira like any other issue data.
 
 ### Teamwork Graph (optional, off by default)
 

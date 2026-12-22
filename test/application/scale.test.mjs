@@ -160,3 +160,14 @@ test("example card terms name an issue and a version the seed creates", () => {
   assert.ok(seed.EXAMPLE_ISSUES.some((s) => s.ref === doneRef && s.done));
   assert.ok(seed.EXAMPLE_VERSIONS.some((v) => v.name === fixIn && !v.released));
 });
+
+test("a second matching defect in a later batch prevents automatic linking", async () => {
+  const n = LIMITS.TRIGGER_CARD_BATCH + 1;
+  const issues = manyBugs(n, {components:["Other"]});
+  for (const i of [1,n]) issues["PLN-"+(1000+i)].components = ["Shared"];
+  issues["PLN-300"] = {...issues["PLN-215"], links:[], components:["Shared"], affectsVersions:["4.2"]};
+  const env = await setup({cards:manyCards(n, {releases:["4.2"]}), issues});
+  assert.equal((await env.uc.onIssueCreated({key:"PLN-300"})).matched, null);
+  assert.deepEqual(env.jira.writes, []);
+  assert.equal((await env.uc.getCardForIssue({}, {issueKey:"PLN-300"})).options.length, 2);
+});

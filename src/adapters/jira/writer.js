@@ -1,5 +1,5 @@
 // JiraWriter (ARCHITECTURE 4.2). Writes a person could make themselves run asUser (Jira checks
-// Edit issues / Add comments); cache writes and the incoming link run asApp. Every write is
+// Edit issues / Add comments); cache writes and automatic links run asApp. Every write is
 // reported to the invocation's readers, so what they kept never hides the write.
 import { route } from "@forge/api";
 
@@ -42,10 +42,10 @@ export function makeJiraWriter({ userHttp, appHttp, readers = [] }) {
     async addComment(key, parts) {
       await userHttp.send(route`/rest/api/3/issue/${key}/comment`, { method: "POST", body: { body: partsToAdf(parts) } });
     },
-    async addLink(fromKey, toKey) {
+    async addLink(fromKey, toKey, { asUser = false } = {}) {
       const body = { type: { name: "Relates" }, inwardIssue: { key: fromKey }, outwardIssue: { key: toKey } };
       try {
-        await appHttp.send(route`/rest/api/3/issueLink`, { method: "POST", body });
+        await (asUser ? userHttp : appHttp).send(route`/rest/api/3/issueLink`, { method: "POST", body });
       } finally {
         forget([fromKey, toKey]);
       }

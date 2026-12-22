@@ -70,7 +70,7 @@ src/
     evaluate.js                precedence + hash assembly only
     terms.js                   proposeTerms, prefillKeepTerms
     policy.js                  isBlockedByPolicy(issue, policy)
-    incomingMatch.js           incomingCandidates, matchIncoming
+    incomingMatch.js           incomingCandidates, incomingOptions, matchIncoming
     silentMove.js              detectSilentMove(change, card?, versionState)
     moveLog.js                 groupMove(log, move, releases) -> new log
     decisions.js               planDecision / decide -> Effects
@@ -156,7 +156,7 @@ design notes define as a rule lives here and is tested under `node --test` with 
 | `evaluate(card, world, now)` | `{state, reasons, fixedIn?, evaluatedAt, hash}`, as pinned by the frozen scenarios. Split into `collectReadValues`, `reasonsFor` (handler map per kind, explicit fallback for unknown kinds = malformed, never "due") and `resolveState`, plus the hash. |
 | `proposeTerms(defect, links, versions, today)` | `{restsOn, releases, due}`. `today` is an argument. |
 | `isBlockedByPolicy(issue, policy)` | `{blocked, by: "label"|"component", value}` |
-| `matchIncoming(bug, openCards, defects)` | `{cardId, matchedBy} | null` (link wins, then lowest defect number) |
+| `matchIncoming(bug, openCards)` | `{cardId, matchedBy} | null` (one explicit link wins, ties require confirmation) |
 | `detectSilentMove(change, openCard, versionState, now)` | `{createCard: Card|null, logMove: Move|null}` |
 | `groupMove(moveLog, move, releases)` | new move log (120 s same-actor window, release window) |
 | `decide(action, card, result, ctx)` | `Effects`: an ordered list of intended writes, e.g. `[{type:"setFixVersions", key, remove, add}, {type:"addComment", key, body}, {type:"saveCard", card}, {type:"logDecision", row}]`. At most two Jira writes per decision. Also returns the exact preview line data. |
@@ -220,7 +220,7 @@ listProjectVersions(projectId)  -> [{ name, released, releaseDate, order }]
 setIssueProperty(key, propertyKey, value)   asApp   (cache: knownIssue, holdingUp, knownIssueRef)
 setFixVersions(key, { remove, add })        asUser  ("Bring the fix forward")
 addComment(key, body)                       asUser  (decision comments)
-addLink(fromKey, toKey, "Relates")          asApp   (incoming match, trigger path)
+addLink(fromKey, toKey, {asUser})           asApp for triggers, asUser for manual choices
 createExampleItems(seed) / deleteById(ids)  asUser  (Setup / Clean up)
 ```
 
@@ -241,7 +241,7 @@ use cases.
 | `by-project:<projectId>` | `[cardId]` |
 | `decision:<cardId>:<at>` | decision row (action, actor, time, terms) |
 | `match:<incomingKey>` | `{cardId, matchedBy, at}` |
-| `matches:<cardId>` | `[incomingKey]` incoming bugs matched to a card (count on the card, associations in the graph) |
+| `matches:<cardId>` | `[incomingKey]` incoming bugs matched to a card (count on the card and in the graph) |
 | `move:<projectId>:<ms>:<issueKey>:<n>` | one row per fix version move; grouped into move log entries when read, so concurrent events never overwrite each other; pruned daily to the newest 200 |
 | `releases-pending` | `[{projectId, version, at, offset}]` releases whose "also in V" update did not finish inside its trigger; the scheduled job resumes them |
 | `event:<eventId>:<cardId>` | idempotency marker; pruned by the scheduled job after 30 days |
@@ -353,14 +353,15 @@ issueKey?, projectId?, timezone}` comes from the Forge context, never from the p
 
 | Use case | Flow |
 |---|---|
-| `getCardForIssue` | Repository: is the issue a defect, a support (`rests-on`), or an incoming bug (`match`)? Defect: read world asUser, `evaluate`, view model; if the hash differs from the stored property and the snapshot had no unreadable keys, rewrite the cache and flag "Recomputed: the stored state didn't match". None of the three: `{kind:"none"}` empty state. |
+| `getCardForIssue` | Repository: is the issue a defect, a support (`rests-on`), or an incoming bug (`match`)? Defect: read world asUser, `evaluate`, view model; if the hash differs from the stored property and the snapshot had no unreadable keys, rewrite the cache and flag "Recomputed: the stored state didn't match". Otherwise offer visible candidates for review on unmatched bugs, or return the empty state. |
 | `getHoldingUp` | Support variant: evaluate every open card in `rests-on:<K>` against one shared asUser world, omitting cards whose defect the viewer cannot read, and return counts, owners and defect links. |
 | `listByRelease` | One project query, one batched asUser world, `evaluate` per readable card, rows `{version, released, open, counts, closed}`; the UI renders each row. |
 | `proposeTerms` | Read defect context asUser + versions, `isBlockedByPolicy`, `domain.proposeTerms`. |
 | `shipAsKnownIssue` | Validate terms, policy check server side, `Permissions.can(EDIT_ISSUES)`, save card + indexes, write cache. |
 | `ownIt` | NO_OWNER only. Owner := `ctx.accountId`, `restsOn` := ticked proposed terms. |
 | `decide(action)` | `bring-forward` / `keep` / `withdraw`: evaluate, `domain.decide` -> effects; with `confirm:false` return the preview, with `confirm:true` store `intent`, execute effects in order, log the decision. A failed Jira write leaves the card unchanged and returns `PENDING_WRITE`; it is never retried blindly. |
-| `onIssueCreated` | Bug only: `matchIncoming`; on a match store it, add the link and `knownIssueRef`. |
+| `onIssueCreated` | Evaluate candidates in batches. Link only a unique top-priority match after a complete scan. A tie or incomplete scan creates no automatic link. |
+| `confirmIncoming` | Require Edit issues on the report. Recheck the selected defect as the user and the app, reject stale choices, link as the user if needed, then persist the reference and match. |
 | `onIssueUpdated` | Map event; skip if `event:` marker exists; skip changes matching an `intent`; fixVersion change -> `detectSilentMove` + `groupMove`; status/fixVersion on an indexed key -> re-evaluate affected cards (asApp), write cache only when the hash changes. |
 | `onVersionReleased` | Re-evaluate the version's cards: partial closure, "also in V", release window for grouping. |
 | `reconcile` (scheduled) | Resumes pending releases first, then a `{project, card}` cursor over `by-project` lists in chunks of 50: batched index check and repair, one asApp world per chunk, rewrite stale or edited caches, past-due states. The time budget is checked before every chunk (20 s minus a 3 s margin) and the cursor is saved before stopping. Old `event:` markers and move rows are pruned at most once a day. |

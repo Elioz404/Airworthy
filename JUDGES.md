@@ -1,5 +1,7 @@
 # Airworthy for judges
 
+[Install Airworthy](README.md#install-judges) · Production 4.7.0 · [Verification history](README.md#live-site-log)
+
 Five steps, Jira only, one site, **about five minutes** once the app is installed. Everything
 happens in a fictional company-managed project, **Planner Web** (key `PLN`), about calendar sync.
 
@@ -102,6 +104,14 @@ Open the new bug and expand **Known issue**:
 
 Airworthy adds a "relates to" link from the new bug to PLN-3. PLN-3 now shows
 "Seen in 1 incoming bug".
+
+**Optional review test (4.7.0).** Create a separate Bug titled "Duplicate events after Google
+token refresh". Before clicking Create, select both **Google sync** and **Outlook sync** in
+Components and set **Affects versions** to **4.2**. Use Full view if needed. Open the new
+report and expand **Known issue**. You should see two candidates and no automatic link.
+Choose **Review PLN-4**, then **Cancel**. Choose **Review PLN-3** and **Confirm PLN-3**.
+Reload Jira. Only PLN-3 should appear under Linked work items, and the card should show
+Google sync guidance. This adds a second incoming report to PLN-3.
 
 ### 3. Let the fix slip (30 s)
 
@@ -223,6 +233,13 @@ settings → move to trash, then delete it permanently from the trash).
   PLN-4 need a decision?". Rovo words the answers itself from what the actions return, so they
   read like the card lines rather than match them letter for letter. The agent only reads, as
   you: an issue you cannot see answers "Not found".
+- **Optional Teamwork Graph test.** Use only fictional data. Indexed documents may be visible
+  across the workspace. In Atlassian Administration, an organization admin opens Apps →
+  the site → Connected apps → Airworthy → Connections and connects Airworthy known issues.
+  In the example project, a project admin selects Known issues by release → Setup →
+  Write this project. Allow a five-minute sync and time for indexing. Search for
+  "Known issue in 4.2" in Rovo Search and filter by Airworthy known issues. Stop writing
+  the project and disconnect the temporary connector after testing.
 - **Battery eval (local, no site needed).** `npm ci && npm run eval` prints
   "Naive rule chain: 1/7 · Airworthy: 7/7" and "States only (card states and JQL count): naive
   rule chain 2/7 · Airworthy 7/7". The baseline is the deliberately simple chain of

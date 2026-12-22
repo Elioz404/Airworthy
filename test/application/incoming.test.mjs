@@ -35,7 +35,7 @@ test("structured match (component + version): stored, property set, link added, 
   const writes = jira.writes.filter((w) => w.key === "PLN-300" || w.type === "link");
   assert.deepEqual(
     writes.map((w) => w.type),
-    ["property", "link"],
+    ["link", "property"],
   );
   assert.deepEqual(jira.writes.find((w) => w.type === "link"), { type: "link", fromKey: "PLN-300", toKey: "PLN-212" });
 
@@ -55,12 +55,23 @@ test("an explicit link wins over a structured match; no link is added twice", as
   assert.equal(jira.writes.filter((w) => w.type === "link").length, 0);
 });
 
-test("several structured candidates: the lowest defect number wins", async () => {
+test("several structured candidates: requires a deliberate selection", async () => {
   const cards = [card("PLN-212"), card("PLN-118", { releases: ["4.2"] })];
   const { uc, jira } = await withBug({}, cards);
   jira.state.issues["PLN-118"].components = ["Google sync"];
   jira.state.issues["PLN-118"].done = false;
-  assert.equal((await uc.onIssueCreated(ctxCreated)).matched, "c-PLN-118");
+  assert.equal((await uc.onIssueCreated(ctxCreated)).matched, null);
+  assert.deepEqual(jira.writes, []);
+  const ctx = ctxFor("PLN-300");
+  const vm = await uc.getCardForIssue({}, ctx);
+  assert.equal(vm.kind, "review");
+  assert.deepEqual(vm.options.map(o => o.defect), ["PLN-118", "PLN-212"]);
+  await assert.rejects(uc.confirmIncoming({ defect: "PLN-999" }, ctx), { code: "CONFLICT" });
+  assert.deepEqual(jira.writes, []);
+  await uc.confirmIncoming({ defect: "PLN-212" }, ctx);
+  assert.equal((await uc.getCardForIssue({}, ctx)).kind, "incoming");
+  await assert.rejects(uc.confirmIncoming({ defect: "PLN-118" }, ctx), { code: "CONFLICT" });
+  assert.deepEqual(jira.writes.filter(w => w.type === "link"), [{ type: "link", fromKey: "PLN-300", toKey: "PLN-212" }]);
 });
 
 test("closed cards never match; no match writes nothing", async () => {
@@ -141,4 +152,30 @@ test("updates that touch other fields, or a card's own defect, never match", asy
   const defect = fieldsAdded(2, { key: "PLN-215", eventId: "215:2" });
   assert.equal((await uc.onIssueUpdated(defect)).matched, undefined);
   assert.equal(jira.writes.length, 0);
+});
+
+test("multiple explicit links require a choice and do not add another link", async () => {
+  const { uc, jira } = await withBug({ links: [{key:"PLN-212"}, {key:"PLN-215"}] }, CARDS());
+  assert.equal((await uc.onIssueCreated(ctxCreated)).matched, null);
+  await uc.confirmIncoming({defect:"PLN-215"}, ctxFor("PLN-300"));
+  assert.deepEqual(jira.writes.map(w => w.type), ["property"]);
+});
+
+test("a stale or unauthorized confirmation never writes", async () => {
+  const { uc, jira, ports } = await withBug({}, CARDS());
+  const ctx = ctxFor("PLN-300");
+  const choice = {defect:"PLN-212"};
+  jira.state.issues["PLN-300"].components = [];
+  await assert.rejects(uc.confirmIncoming(choice, ctx), {code:"CONFLICT"});
+  ports.permissions.canEditIssue = async () => false;
+  await assert.rejects(uc.confirmIncoming(choice, ctx), {code:"FORBIDDEN"});
+  assert.deepEqual(jira.writes, []);
+});
+
+test("hidden candidates are never disclosed or selectable", async () => {
+  const { uc, jira } = await setup({cards:CARDS(),hidden:["PLN-212"]});
+  jira.state.issues["PLN-300"] = bug();
+  assert.equal((await uc.getCardForIssue({}, ctxFor("PLN-300"))).kind, "none");
+  await assert.rejects(uc.confirmIncoming({defect:"PLN-212"}, ctxFor("PLN-300")), {code:"CONFLICT"});
+  assert.deepEqual(jira.writes, []);
 });

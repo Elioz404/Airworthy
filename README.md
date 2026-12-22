@@ -1,5 +1,10 @@
 # Airworthy
 
+[Install on Jira Cloud](#install-judges) · [Five-minute walkthrough](JUDGES.md) · [Production checks](#live-site-log)
+
+**Production 4.7.0** · If two open defects fit the same customer report, Airworthy shows the
+possible matches and waits for support to choose. A single explicit link takes priority.
+
 **Ship with known issues. Never with unmanaged ones.**
 
 A Forge app for Jira Cloud (Codegeist 2026, Apps for Software Teams). Confidence isn't zero known
@@ -150,7 +155,7 @@ shows "Teamwork Graph: not connected" with the step below.
   card whose defect the app can no longer read has its document deleted.
 - **Status:** connected and written on a live site (2026-11-15): the graph took all 4
   documents of the example project, with the `associations` and `type.category` shapes of the
-  SDK types. Not yet run: the connector in an app installed by the distribution link. How fast
+  SDK types. Production 4.6.0 also showed all four documents in Rovo Search. How fast
   documents appear in Search and Rovo depends on Atlassian indexing. Notes:
   [docs/ROVO-AND-GRAPH-NOTES.md](docs/ROVO-AND-GRAPH-NOTES.md).
 
@@ -196,12 +201,12 @@ src/composition.js  The only place adapters are wired to use cases
 - **Events only keep the cache current.** What a person sees never depends on event latency;
   repeated event ids are ignored and app-originated changes are filtered out.
 - **No guessing.** An incoming bug matches only by explicit link, or by component plus affected
-  version. Ties go to the explicit link, then the lowest defect number.
+  version. A single explicit link takes priority. When several defects match at the same priority, the Known issue panel asks for confirmation before linking.
 - **Never blocks.** No validators, no workflow rules.
 
 ## How it's tested
 
-`npm test` (`node --test`) on Node 24: **358 tests, 0 failing** (353 test cases across 26 test
+`npm test` (`node --test`) on Node 24: **362 tests, 0 failing** (357 test cases across 26 test
 files, plus the 5 test-support modules under `test/support/`, which `node --test` also loads and
 counts as one passing entry each):
 
@@ -211,14 +216,14 @@ counts as one passing entry each):
 | Held-out scenarios (`test/fixtures/held-out/`) | 11 | 10 edge cases written separately from the engine, plus a non-empty check |
 | Property tests (fast-check) | 14 | Determinism, purity, state precedence, reason order, hashing; 500 runs each, 2000 for the oracle |
 | Engine hardening | 15 | Golden hashes, canonical JSON, malformed instants, host time zone independence, unknown supports read as unreadable |
-| Domain rules | 7 | Proposed due date, "Keep" prefill, policy, match ordering, grouping, at most two Jira writes per decision, text rules |
-| Application use cases (fakes, 13 files) | 153 | Card views, decisions, Own it, ship + per-project policy, incoming match (on create and on a later edit), hidden-defect filtering across all views, silent moves and grouping, release closure, reconcile, example setup in phases and clean up, "Advance clock", Rovo actions, Teamwork Graph sync, payload validation, permission denial, failed writes, call budget, bounded work on large projects |
+| Domain rules | 7 | Proposed due date, "Keep" prefill, policy, ambiguous matches, grouping, at most two Jira writes per decision, text rules |
+| Application use cases (fakes, 13 files) | 157 | Card views, decisions, Own it, ship + per-project policy, incoming match (on create and on a later edit), hidden-defect filtering across all views, silent moves and grouping, release closure, reconcile, example setup in phases and clean up, "Advance clock", Rovo actions, Teamwork Graph sync, payload validation, permission denial, failed writes, call budget, bounded work on large projects |
 | Adapters (captured REST payloads, 4 files) | 41 | Bulkfetch chunking, changelog paging, 403 → unreadable, retries with Retry-After, path-safe routes, identity per write, storage keys |
 | Frontend refresh schedule | 9 | Debounce, minimum interval and echo window of the same-view refresh |
 | Fixture structure | 56 | Every scenario and battery file is well formed |
 | Battery eval (`test/eval.test.mjs`) | 6 | Both scores of `npm run eval`, the label of each miss, and the two variants below |
 | Impact script (`test/impact.test.mjs`) | 4 | Version order (`3.0.0-beta-2` before `3.0.0`), placeholder buckets, the bot check |
-| **Total** | **353** | |
+| **Total** | **357** | |
 
 Fixtures under `test/fixtures/` are frozen with SHA-256 before the engine is written and are
 never edited to fit the code (`npm run verify:frozen`, 57 files). "SPEC" in the fixture notes refers to
@@ -281,8 +286,8 @@ Not requested: `manage:jira-configuration`, `read:jira-user`, any Confluence sco
 external egress. The app talks to Jira only.
 
 - **Least identity.** Anything a person could do themselves runs `asUser`, so Jira enforces
-  their own rights (Edit issues, Add comments, Administer project). Only cache writes, the
-  incoming link and trigger reads run `asApp`.
+  their own rights (Edit issues, Add comments, Administer project). Only cache writes, automatic
+  links and trigger reads run `asApp`. Manually confirmed links run `asUser`.
 - **Server-side checks.** Decisions need Edit issues on the defect; Setup, Clean up and the
   policy need Administer project. The ship policy (default labels `security`, `data-loss`) is
   stored per project, so an admin of one project can never loosen another's, and it is
@@ -299,7 +304,7 @@ external egress. The app talks to Jira only.
   above), so nothing is written until a project admin turns it on, an issue under a security
   level or with a ship-policy label is never written, and a document carries keys, versions,
   dates and states only. Graph writes run as the app and are logged by code only.
-- **No metadata leaks across views.** An incoming bug is matched asApp, and support and release
+- **No metadata leaks across views.** Automatic matching runs asApp, and support and release
   views read stored card lists, but every viewer path filters cards through an `asUser` read: a
   known issue whose defect the viewer cannot read is omitted from incoming bug cards, support
   cards, release rows and Rovo answers.
@@ -332,7 +337,7 @@ external egress. The app talks to Jira only.
 3. Follow [JUDGES.md](JUDGES.md).
 
 Version numbers: Forge numbers each deployment of the app itself (the console and the "Manage
-apps" page show that number, currently `4.0.0` in production, eligible for the *Runs on Atlassian*
+apps" page show that number, currently `4.7.0` in production, eligible for the *Runs on Atlassian*
 program). The `0.1.0` in `package.json` is only the npm package's field and is not used. The 4.1 to
 4.4 versions are releases of the fictional Planner Web project that setup creates.
 
@@ -363,10 +368,24 @@ Contribution notes: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Battery replay against naive rules (`npm run eval`) | Built: naive rule chain 1/7 (2/7 states only) · Airworthy 7/7 |
 | "Advance clock" for the past-due demo (per project, Administer project only, SIMULATED badge, `simulated: true` on properties) | Built; run on Production 4.0.0 (2026-12-21) |
 | Rovo agent (`get_known_issues`, `before_you_touch`) | Run on Production 4.0.0 (2026-12-21): "Can I close PLN-1?" answered from live data with exact state breakdown and owners |
-| Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Connected and written on a live site (2026-11-15): the graph took all 4 documents of the example project. How fast they appear in Search and Rovo depends on Atlassian indexing |
+| Teamwork Graph connector (one document per card, deleted on withdraw and clean up) | Tested on Production 4.6.0 (2026-12-22). Rovo Search returned all four example documents. How fast they appear in Search and Rovo depends on Atlassian indexing |
 | Historical changelog scan on install (last 30 days) | Future work |
 
 ## Live-site log
+
+### December 22, 2026
+
+- **4.7.0 — incoming reports.** On the Planner Web example, two new bugs with both sync
+  components and affected version 4.2 each offered PLN-3 and PLN-4. Canceling left the
+  choice open. After confirmation and a Jira reload, PLN-7 linked only to PLN-4 and PLN-8
+  linked only to PLN-3. Each report showed guidance for the selected defect.
+- **4.6.0 — Teamwork Graph.** The Airworthy filter in Rovo Search returned four documents
+  with the new icon. A result opened the Jira defect. Publishing was disabled and the example
+  connector disconnected after the demo.
+- **Release recovery.** Returning PLN-1 to Done reduced the Jira query from three pending
+  decisions to one. PLN-4 still needed its fix version restored from 4.4 to 4.3.
+
+### December 21, 2026 — distribution-link walkthrough
 
 Run end to end on **Production `4.0.0`** installed via the public distribution link on a Jira Cloud
 site with English UI (2026-12-21), after an earlier Spanish-UI run (2026-11-15, "Error" /
